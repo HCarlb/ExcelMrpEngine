@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Services_WorkcenterRatioManager"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 Private m_ShareDict As Object
@@ -14,7 +13,7 @@ Private m_sum As Double
 
 Private Sub Class_Initialize()
 
-    LogDebug "Initializing Services_Services_WorkcenterRatioManager", "Services_Services_WorkcenterRatioManager.Class_Initialize"
+    Logger.LogDebug "Initializing Services_Services_WorkcenterRatioManager", "Services_Services_WorkcenterRatioManager.Class_Initialize"
     m_sum = 0
     Set m_ShareDict = CreateObject("Scripting.Dictionary")
     

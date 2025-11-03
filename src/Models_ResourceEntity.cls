@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_ResourceEntity"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields
@@ -16,11 +15,11 @@ Private m_ResourceType As String
 
 
 ' ProductId Property
-Public Property Get id() As String
-    id = m_Id
+Public Property Get Id() As String
+    Id = m_Id
 End Property
 
-Public Property Let id(ByVal value As String)
+Public Property Let Id(ByVal value As String)
     m_Id = value
 End Property
 
@@ -42,9 +41,9 @@ Public Property Let ResourceType(ByVal value As String)
     m_ResourceType = value
 End Property
 
-Public Sub Initialize(id As String, Description, ResourceType As String)
+Public Sub Initialize(Id As String, Description, ResourceType As String)
 
-    Me.id = id
+    Me.Id = Id
     Me.Description = Description
     Me.ResourceType = ResourceType
 

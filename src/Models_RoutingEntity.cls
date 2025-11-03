@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_RoutingEntity"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields
@@ -18,11 +17,11 @@ Private m_StartTime As Date
 Private m_EndTime As Date
 
 ' ProductId
-Public Property Get productId() As String
-    productId = m_ProductId
+Public Property Get ProductId() As String
+    ProductId = m_ProductId
 End Property
 
-Public Property Let productId(ByVal value As String)
+Public Property Let ProductId(ByVal value As String)
     m_ProductId = value
 End Property
 
@@ -76,14 +75,14 @@ Public Property Let EndTime(ByVal value As Date)
 End Property
 
 Public Sub Initialize( _
-    ByVal productId As String, _
+    ByVal ProductId As String, _
     ByVal WorkcenterId As String, _
     ByVal LeadtimeSeconds As Long, _
     ByVal CapacityUsageRatio As Double, _
     ByVal StartTime As Date, _
     ByVal EndTime As Date)
     
-    Me.productId = productId
+    Me.ProductId = ProductId
     Me.WorkcenterId = WorkcenterId
 '    Me.LeadtimeSeconds = LeadtimeSeconds
     Me.CapacityUsageRatio = CapacityUsageRatio

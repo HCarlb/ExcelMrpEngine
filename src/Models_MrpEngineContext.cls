@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_MrpEngineContext"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields - Masterdata
@@ -19,7 +18,11 @@ Private m_Resources As Object
 Private m_Inventories As Object
 Private m_Demands As Object
 Private m_Orders As Object
+Private m_MrpEvents As Object
 Private m_CapacityDemands As Object
+
+' Private fields - Mrp Info
+Private m_MrpExecutionTime As Date
 
 Private Sub Class_Initialize()
 
@@ -31,6 +34,7 @@ Private Sub Class_Initialize()
     Set m_Demands = CreateObject("Scripting.Dictionary")
     Set m_Orders = CreateObject("Scripting.Dictionary")
     Set m_CapacityDemands = CreateObject("Scripting.Dictionary")
+    Set m_MrpEvents = CreateObject("Scripting.Dictionary")
 
 End Sub
 
@@ -106,7 +110,26 @@ Public Property Set CapacityDemands(ByVal value As Object)
     Set m_CapacityDemands = value
 End Property
 
-Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object, Demands As Object, Orders As Object, Routings As Object)
+' MrpEvents Property
+Public Property Get MrpEvents() As Object
+    Set MrpEvents = m_MrpEvents
+End Property
+
+Public Property Set MrpEvents(ByVal value As Object)
+    Set m_MrpEvents = value
+End Property
+
+' MrpExecutionTime Property
+Public Property Get MrpExecutionTime() As Date
+    MrpExecutionTime = m_MrpExecutionTime
+End Property
+
+Public Property Let MrpExecutionTime(ByVal value As Date)
+    m_MrpExecutionTime = value
+End Property
+
+
+Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object, Demands As Object, Orders As Object, Routings As Object, Optional MrpEvents As Object)
     
     Set Me.Boms = Boms
     Set Me.Products = Products
@@ -114,5 +137,6 @@ Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object,
     Set Me.Demands = Demands
     Set Me.Orders = Orders
     Set Me.Routings = Routings
+    Set Me.MrpEvents = MrpEvents
     
 End Sub

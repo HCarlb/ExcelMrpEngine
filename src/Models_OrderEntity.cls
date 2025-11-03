@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_OrderEntity"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields
@@ -14,11 +13,12 @@ Private m_Id As String
 Private m_ProductId As String
 Private m_WorkcenterId As String
 Private m_Quantity As Double
+Private m_ExpectedQuantityOverride As Double
 Private m_DueTime As Date
 Private m_PlannedStartTime As Date
 Private m_PlannedEndTime As Date
-Private m_orderType As String
-Private m_OrderStatus As String
+Private m_ElementType As ElementType
+Private m_OrderStatus As OrderStatus
 
 'Conveneance properties
 Private m_Product As Models_ProductEntity
@@ -30,11 +30,11 @@ Private Sub Class_Initialize()
 End Sub
 
 ' Id Property
-Public Property Get id() As String
-    id = m_Id
+Public Property Get Id() As String
+    Id = m_Id
 End Property
 
-Public Property Let id(ByVal value As String)
+Public Property Let Id(ByVal value As String)
     m_Id = value
 End Property
 
@@ -55,11 +55,11 @@ Public Property Set Product(ByVal value As Models_ProductEntity)
     Set m_Product = value
 End Property
 
-Public Property Get productId() As String
-    productId = m_ProductId
+Public Property Get ProductId() As String
+    ProductId = m_ProductId
 End Property
 
-Public Property Let productId(ByVal value As String)
+Public Property Let ProductId(ByVal value As String)
     m_ProductId = value
 End Property
 
@@ -81,6 +81,21 @@ Public Property Let Quantity(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
     m_Quantity = value
+End Property
+
+' ExpectedQuantity Property
+Public Property Get ExpectedQuantity() As Double
+    If (m_ExpectedQuantityOverride > 0) Then
+        ExpectedQuantity = m_ExpectedQuantityOverride
+    Else
+        ExpectedQuantity = Quantity * CalculateScrapRatio(Product.ScrapRate)
+    End If
+End Property
+
+Public Property Let ExpectedQuantityOverride(value As Double)
+    If (value < 0) Then _
+        err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "ExpectedQuantityOverride cannot be a negative value"
+    m_ExpectedQuantityOverride = value
 End Property
 
 ' DueTime Property
@@ -110,39 +125,39 @@ Public Property Let PlannedEndTime(ByVal value As Date)
     m_PlannedEndTime = value
 End Property
 
-' OrderType Property
-Public Property Get OrderType() As String
-    OrderType = m_orderType
+' ElementType Property
+Public Property Get ElementType() As ElementType
+    ElementType = m_ElementType
 End Property
 
-Public Property Let OrderType(ByVal value As String)
-    m_orderType = value
+Public Property Let ElementType(ByVal value As ElementType)
+    m_ElementType = value
 End Property
 
 ' OrderStatus Property
-Public Property Get OrderStatus() As String
+Public Property Get OrderStatus() As OrderStatus
     OrderStatus = m_OrderStatus
 End Property
 
-Public Property Let OrderStatus(ByVal value As String)
+Public Property Let OrderStatus(ByVal value As OrderStatus)
     m_OrderStatus = value
 End Property
 
 ' Initialize method
 Public Sub Initialize( _
-    productId As String, _
+    ProductId As String, _
     Quantity As Double, _
     DueTime As Date, _
-    OrderType As String, _
-    OrderStatus As String, _
+    ElementType As ElementType, _
+    OrderStatus As OrderStatus, _
     Optional WorkcenterId = "")
  
-    Me.productId = productId
+    Me.ProductId = ProductId
     Me.Quantity = Quantity
     Me.DueTime = DueTime
     Me.PlannedStartTime = DueTime
     Me.PlannedEndTime = DueTime
-    Me.OrderType = OrderType
+    Me.ElementType = ElementType
     Me.OrderStatus = OrderStatus
     Me.WorkcenterId = WorkcenterId
 
@@ -153,13 +168,13 @@ Public Function Clone() As Models_OrderEntity
 
     Dim d As New Models_OrderEntity
     
-    d.id = Me.id
-    d.productId = Me.productId
+    d.Id = Me.Id
+    d.ProductId = Me.ProductId
     d.Quantity = Me.Quantity
     d.DueTime = Me.DueTime
     d.PlannedStartTime = Me.PlannedStartTime
     d.PlannedEndTime = Me.PlannedEndTime
-    d.OrderType = Me.OrderType
+    d.ElementType = Me.ElementType
     d.OrderStatus = Me.OrderStatus
     d.WorkcenterId = Me.WorkcenterId
     Set d.Product = Me.Product

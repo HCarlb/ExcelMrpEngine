@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Factories_BomFactory"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 Public Function CreateBomItem(componentId As String, Quantity As Double, StartTime As Date, EndTime As Date) As Models_BomItemEntity
@@ -17,11 +16,11 @@ Public Function CreateBomItem(componentId As String, Quantity As Double, StartTi
 
 End Function
 
-Public Function CreateBomHeader(productId As String, Optional items As Collection) As Models_BomHeaderEntity
+Public Function CreateBomHeader(ProductId As String, Optional items As Collection) As Models_BomHeaderEntity
 
     Dim m_header As New Models_BomHeaderEntity
     
-    m_header.productId = productId
+    m_header.ProductId = ProductId
     
     If (Not items Is Nothing) Then
         Dim m_item As Models_BomItemEntity
