@@ -1,11 +1,15 @@
-Attribute VB_Name = "Main"
+Attribute VB_Name = "MRP"
 Option Explicit
+
+
 
 Sub ExecuteMRP()
     
+    Set Logger = New Services_LoggerService
+
     Dim ctx As Models_MrpEngineContext
     Dim mrpResult As Models_MrpEngineResult
-    Dim mrp As New Services_MrpEngine
+    Dim MRP As New Services_MrpEngine
     Dim wb As Workbook
     Set wb = ThisWorkbook
     
@@ -16,12 +20,12 @@ Sub ExecuteMRP()
     Set ctx = ctxLoader.Load(wb)
     
     ' Create and run Services_MrpEngine
-    Set mrpResult = mrp.Run(ctx)
+    Set mrpResult = MRP.Run(ctx)
     
     ' Output results to sheets
     Call WriteResults(wb, mrpResult)
 
-
+Set Logger = Nothing
 Exit Sub
 ErrHandler:
     Select Case err.Number
@@ -38,6 +42,9 @@ ErrHandler:
         Case Else
             MsgBox "Unhandled Error: " & err.Number & " - " & err.Description
     End Select
+    
+Set Logger = Nothing
+
 End Sub
 
 Private Sub WriteResults(wb As Workbook, mrpResult As Models_MrpEngineResult)
@@ -48,8 +55,9 @@ Private Sub WriteResults(wb As Workbook, mrpResult As Models_MrpEngineResult)
     
     sheetMgr.Initialize wb
     
-    writer.OrderWriter sheetMgr.GetOrCreateSheet("OutputOrders"), mrpResult
-    writer.DemandWriter sheetMgr.GetOrCreateSheet("OutputDemands"), mrpResult
-    writer.CapacityUsageWriter sheetMgr.GetOrCreateSheet("OutputCapacityUsage"), mrpResult
+    writer.OrderWriter sheetMgr.GetOrCreateSheet(SHT_OUTPUT_ORDERS), mrpResult
+    writer.DemandWriter sheetMgr.GetOrCreateSheet(SHT_OUTPUT_DEMANDS), mrpResult
+    writer.CapacityUsageWriter sheetMgr.GetOrCreateSheet(SHT_OUTPUT_CAPAUSAGE), mrpResult
+    writer.ProjectedStockWriter sheetMgr.GetOrCreateSheet(SHT_OUTPUT_PROJSTOCK), mrpResult
     
 End Sub

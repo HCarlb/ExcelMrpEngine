@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_ProductEntity"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields
@@ -14,17 +13,18 @@ Private m_Id As String
 Private m_Description As String
 Private m_LotSizingMethod As String
 Private m_LotSize As Double
-Private m_ProductType As String
+Private m_ProductType As ProductType
 Private m_SafetyTimeOffsetSeconds As Long
+Private m_SafetyStockQuantity As Double
 Private m_LeadtimeSeconds As Long
 Private m_ScrapRate As Double
 
 ' ProductId Property
-Public Property Get id() As String
-    id = m_Id
+Public Property Get Id() As String
+    Id = m_Id
 End Property
 
-Public Property Let id(ByVal value As String)
+Public Property Let Id(ByVal value As String)
     m_Id = value
 End Property
 
@@ -58,11 +58,11 @@ Public Property Let LotSize(ByVal value As Double)
 End Property
 
 ' ProductType Property
-Public Property Get ProductType() As String
+Public Property Get ProductType() As ProductType
     ProductType = m_ProductType
 End Property
 
-Public Property Let ProductType(ByVal value As String)
+Public Property Let ProductType(ByVal value As ProductType)
     m_ProductType = value
 End Property
 
@@ -103,22 +103,36 @@ Public Property Let ScrapRate(value As Double)
     
 End Property
 
+' SafetyStockQuantity Property
+Public Property Get SafetyStockQuantity() As Double
+    SafetyStockQuantity = m_SafetyStockQuantity
+End Property
+
+Public Property Let SafetyStockQuantity(ByVal value As Double)
+    If (value < 0) Then _
+        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "SafetyStockQuantity cannot be a negative value"
+    m_SafetyStockQuantity = value
+End Property
+
+
 ' Initialize method
 Sub Initialize( _
-    id As String, _
-    ProductType As String, _
+    Id As String, _
+    ProductType As ProductType, _
     Optional Description As String = "", _
     Optional LotSizingMethod As String = "", _
     Optional LotSize As Double = 0, _
     Optional SafetyTimeOffsetSeconds As Long = 0, _
-    Optional ScrapRate As Double = 0)
+    Optional ScrapRate As Double = 0, _
+    Optional SafetyStockQuantity As Double = 0)
     
-    Me.id = id
+    Me.Id = Id
     Me.Description = Description
     Me.LotSizingMethod = LotSizingMethod
     Me.LotSize = LotSize
     Me.ProductType = ProductType
     Me.SafetyTimeOffsetSeconds = SafetyTimeOffsetSeconds
+    Me.SafetyStockQuantity = SafetyStockQuantity
     Me.ScrapRate = ScrapRate
     
 End Sub
@@ -126,10 +140,10 @@ End Sub
 Public Function GetOrderFactory() As IOrderFactory
 
     Select Case m_LotSizingMethod
-        Case "L4L", "LFL":   Set GetOrderFactory = New Factories_OrderFactoryL4L
-        Case "FOQ":          Set GetOrderFactory = New Factories_OrderFactoryFOQ
-        Case "RND":          Set GetOrderFactory = New Factories_OrderFactoryRND
-        Case Else:           Set GetOrderFactory = Nothing
+        'Case LotSizingMethod_L4L:   Set GetOrderFactory = New Factories_OrderFactoryL4L
+        Case LotSizingMethod_FOQ:   Set GetOrderFactory = New Factories_OrderFactoryFOQ
+        Case LotSizingMethod_L4LR:  Set GetOrderFactory = New Factories_OrderFactoryRND
+        Case Else:                  Set GetOrderFactory = New Factories_OrderFactoryL4L
     End Select
             
 End Function

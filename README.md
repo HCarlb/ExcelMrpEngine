@@ -18,6 +18,7 @@ Inputs:
 Outputs:
 * Planned Orders
 * Dependent Demand and Purchasing Requisitions
+* Projected Stock
 * Capacity Usage of Resources
 
 Tested on Excel 2016 and Excel 365

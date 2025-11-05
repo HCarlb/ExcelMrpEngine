@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Services_MrpEngine"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 ' Mrp Engine
 Option Explicit
 
@@ -29,23 +28,22 @@ Public Function Run(ByRef ctx As Models_MrpEngineContext) As Models_MrpEngineRes
     Dim StartTime As Double
     Dim EndTime As Double
     Dim LowLevelCodes As Object
-    Dim productId As Variant
+    Dim ProductId As Variant
     Dim result As New Models_MrpEngineResult
     
-    
-    LogInfo "Services_MrpEngine Starting...", METHOD_NAME
+    Logger.LogInfo "Services_MrpEngine Starting...", METHOD_NAME
     
     ' Get a start time of timer to measure MRP execution time
     StartTime = Timer
-    result.ExecutionTime = Now()
+    ctx.MrpExecutionTime = tm.GetCurrentTime
     
     ' Calculate Low Level Codes from each Product in the MBOM, so we know in what order to run the MRP.
     Set LowLevelCodes = lowLevelService.Calculate(ctx.Boms)
     
     ' Process all products and create orders, demands, capacity usage.
-    For Each productId In LowLevelCodes.Keys
-        Call ProcessSingleProduct(CStr(productId), ctx, result)
-    Next productId
+    For Each ProductId In LowLevelCodes.Keys
+        Call ProcessSingleProduct(CStr(ProductId), ctx, result)
+    Next ProductId
 
     ' Store the end time
     EndTime = Timer
@@ -56,13 +54,13 @@ Public Function Run(ByRef ctx As Models_MrpEngineContext) As Models_MrpEngineRes
     Set result.LowLevelCodes = LowLevelCodes
     Set Run = result
     
-    LogInfo "MrpEngine completed in " & result.MrpRunTime & " seconds.", METHOD_NAME
+    Logger.LogInfo "MrpEngine completed in " & result.MrpRunTime & " seconds.", METHOD_NAME
     Debug.Print "MrpEngine completed in " & result.MrpRunTime & " seconds."
     
 End Function
 
 Public Sub ProcessSingleProduct( _
-    ByVal productId As String, _
+    ByVal ProductId As String, _
     ByRef ctx As Models_MrpEngineContext, _
     ByRef result As Models_MrpEngineResult)
 
@@ -75,46 +73,123 @@ Public Sub ProcessSingleProduct( _
     Dim demandClones As New Collection 'of Demand
     Dim orderClones As New Collection 'of Order
     
+    
     Const METHOD_NAME = "Services_MrpEngine.ProcessSingleProduct"
     
-    LogInfo "Processing ProductId: " & productId, METHOD_NAME
+    Logger.LogInfo "Processing ProductId: " & ProductId, METHOD_NAME
     
     ' 1. Collect product initial info
-    LoadProductMasterData productId, ctx, Product, Bom, Routings
-    LoadProductTransactionalData productId, ctx, onHand, ctxDemands, ctxOrders
+    LoadProductMasterData ProductId, ctx, Product, Bom, Routings
 
-    ' 2. Create demand to cover negative stock
-    HandleNegativeStock productId, onHand, ctx
+    ' Check if Product is valid for MRP. Else bail.
+    If (Product.ProductType = ProductType_None) Then
+        Logger.LogWarn "ProductType of Product " & Product.Id & " is marked as 'None' and will be ignored in MRP run."
+        Exit Sub
+    End If
+    
+    LoadProductTransactionalData Product, ctx, onHand, ctxDemands, ctxOrders
+
+    ' 2. Create demand to cover negative stock and safety stock
+    HandleNegativeStock Product, onHand, ctx
+    HandleSafetyStockQuantity Product, ctx
     
     ' 3. Clone the demand and ctxOrders so we dont overwrite the originals when netting
     Set orderClones = CloneOrders(ctxOrders)
     Set demandClones = CloneDemands(ctxDemands)
     
     ' 4. Sort cloned Demands and Orders so that we process them in the right sequence
-    SortOrdersAndDemands productId, demandClones, orderClones
+    SortOrdersAndDemands Product, demandClones, orderClones
 
     ' 5. Reduce Cloned Demands with Balance On Hand Inventory
-    ReduceDemandWithAvailableStock productId, onHand, demandClones, orderClones
+    ReduceDemandWithAvailableStock Product, onHand, demandClones, orderClones
     
     ' 6. Reduce Cloned Demands with Cloned Orders
-    ReduceDemandWithMrpRelevantOrders productId, onHand, demandClones, orderClones
-    
-    '## Issue where we use wrong demand to create orders from. use demandClones instead?!
-    
+    ReduceDemandWithMrpRelevantOrders Product, onHand, demandClones, orderClones
+      
     ' 7. For produced materials remaining demand, create planned ctxOrders and dependent demand via the relations in bill of materials.
     HandleMakeProducts Product, ctx, demandClones
     
     '8. Handle Procured BUY materials. Produce purchase orders fron purchasing reqs.(and indep demands)
     HandleBuyProducts Product, ctx, demandClones
+
+    '9. Calculate Projected Stock
+    CalculateProjectedStock Product, ctx
+
+End Sub
+
+Private Function IsValidElementType(eType As ElementType) As Boolean
+
+    Select Case eType
+        Case ElementType_SafetyStock:   IsValidElementType = False
+        Case ElementType_NegativeStock: IsValidElementType = False
+        Case Else:                      IsValidElementType = True
+    End Select
+    
+End Function
+
+Public Sub CalculateProjectedStock(ByRef Product As Models_ProductEntity, ctx As Models_MrpEngineContext)
+    
+    Dim onHand As Double
+    Dim MrpEvents As New Collection
+    Dim mrpEvent As Models_MrpEventEntity
+    Dim m_demand As Models_DemandEntity
+    Dim m_order As Models_OrderEntity
+    Dim m_counter As Long
+    Dim m_cumeStock As Double
+    
+    Logger.LogInfo "Calculating Projected Stock for product " & Product.Id, "Services_MrpEngine.CalculateProjectedStock"
+    
+    ' 1. Collect orders and initialize stock with 0
+    For Each m_order In ctx.Orders(Product.Id)
+        Set mrpEvent = New Models_MrpEventEntity
+        mrpEvent.Initialize Product, m_order.ElementType, m_order.PlannedEndTime, m_order.ExpectedQuantity, 0
+        MrpEvents.Add mrpEvent
+    Next m_order
+    
+    ' 2. Collect demands and initialize stock with 0
+    For Each m_demand In ctx.Demands(Product.Id)
+        If (IsValidElementType(m_demand.ElementType)) Then
+            Set mrpEvent = New Models_MrpEventEntity
+            mrpEvent.Initialize Product, m_demand.ElementType, m_demand.DueTime, -m_demand.Quantity, 0
+            MrpEvents.Add mrpEvent
+        End If
+    Next m_demand
+    
+    Logger.LogDebug "Sorting MrpEvents for product " & Product.Id & " has been calculated", "Services_MrpEngine.CalculateProjectedStock"
+    
+    ' 3. Sort all events by time
+    SortCollectionByMrpEventTime MrpEvents
+    
+    ' 4. Add initial stock first, regardless of its timestamp
+    onHand = ctx.Inventories(Product.Id)
+    Set mrpEvent = New Models_MrpEventEntity
+    mrpEvent.Initialize Product, ElementType_InitialInventory, ctx.MrpExecutionTime, onHand, 0
+    MrpEvents.Add item:=mrpEvent, Before:=1
+    
+    
+    ' 5. Calculate Projected Stock
+    m_counter = 0
+    m_cumeStock = 0
+    For Each mrpEvent In MrpEvents
+        m_cumeStock = m_cumeStock + mrpEvent.Quantity
+        mrpEvent.ProjectedStock = m_cumeStock
+        m_counter = m_counter + 1
+    Next mrpEvent
+
+    ' 6. Add the collection back to context
+    ctx.MrpEvents.Add Product.Id, MrpEvents
+
+    Logger.LogDebug "Projected Stock Events(" & m_counter & ") for product " & Product.Id & " has been calculated", "Services_MrpEngine.CalculateProjectedStock"
+
 End Sub
 
 Public Sub HandleBuyProducts(ByRef Product As Models_ProductEntity, ctx As Models_MrpEngineContext, demandClones As Collection)
     
     ' Create Purchasing Orders from purch req. and indep demands
-    If (Not Product.ProductType = "BUY") Then Exit Sub
+    If (Not Product.ProductType = ProductType_Buy) Then Exit Sub
     
     Dim ctxOrders As Collection 'of Order
-    Set ctxOrders = ctx.Orders(Product.id)
+    Set ctxOrders = ctx.Orders(Product.Id)
     
     CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders
     
@@ -122,15 +197,15 @@ End Sub
 
 Public Sub HandleMakeProducts(ByRef Product As Models_ProductEntity, ctx As Models_MrpEngineContext, demandClones As Collection)
     
-    If (Not Product.ProductType = "MAKE") Then Exit Sub
+    If (Not Product.ProductType = ProductType_Make) Then Exit Sub
 
     Dim ctxDemands As Collection 'of Demand
     Dim ctxOrders As Collection 'of Order
     Dim ctxBomHeader As Models_BomHeaderEntity
     
-    Set ctxDemands = ctx.Demands(Product.id)
-    Set ctxOrders = ctx.Orders(Product.id)
-    Set ctxBomHeader = ctx.Boms(Product.id)
+    Set ctxDemands = ctx.Demands(Product.Id)
+    Set ctxOrders = ctx.Orders(Product.Id)
+    Set ctxBomHeader = ctx.Boms(Product.Id)
     
     CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders
     
@@ -144,7 +219,7 @@ End Sub
 
 Public Sub CreateOrdersForMakeAndBuyProducts(ByRef Product As Models_ProductEntity, ByRef Demands As Collection, ByRef outOrders As Collection)
         
-    LogDebug Product.id & ": Generating orders...", "Services_MrpEngine.CreateOrdersForMakeAndBuyProducts"
+    Logger.LogDebug Product.Id & ": Generating orders...", "Services_MrpEngine.CreateOrdersForMakeAndBuyProducts"
     
     ' Get the order factory for the lot sizing teqhnique
     Dim orderFac As IOrderFactory
@@ -159,12 +234,12 @@ Public Sub CreateOrdersForMakeAndBuyProducts(ByRef Product As Models_ProductEnti
     Next dem
     
     If cumulativeDemandQty < 0 Then _
-        LogInfo Product.id & " has overproduced " & Abs(cumulativeDemandQty) & " pcs. (LotSizingMethod:" & Product.LotSizingMethod & "(LotSize:" & Product.LotSize & ")).", "Services_MrpEngine.CreateOrdersForMakeAndBuyProducts"
+        Logger.LogInfo Product.Id & " has overproduced " & Abs(cumulativeDemandQty) & " pcs. (LotSizingMethod:" & Product.LotSizingMethod & "(LotSize:" & Product.LotSize & ")).", "Services_MrpEngine.CreateOrdersForMakeAndBuyProducts"
         
 End Sub
 
 Private Sub LoadProductMasterData( _
-    ByVal productId As String, _
+    ByVal ProductId As String, _
     ByRef ctx As Models_MrpEngineContext, _
     ByRef outProduct As Models_ProductEntity, _
     ByRef outBomHeader As Models_BomHeaderEntity, _
@@ -172,63 +247,80 @@ Private Sub LoadProductMasterData( _
     
     Const METHOD_NAME = "Services_MrpEngine.LoadProductMasterData"
     
-    LogInfo productId & ": Loading Master Data", "Services_MrpEngine.LoadProductMasterData"
+    Logger.LogInfo ProductId & ": Loading Master Data", "Services_MrpEngine.LoadProductMasterData"
     
-    If (ctx.Products.Exists(productId)) Then
-        LogInfo "Loading Product Masterdata", METHOD_NAME
-        Set outProduct = ctx.Products(productId)
+    If (ctx.Products.Exists(ProductId)) Then
+        Logger.LogInfo "Loading Product Masterdata", METHOD_NAME
+        Set outProduct = ctx.Products(ProductId)
     Else
-        LogError "Product: " & productId & " do not exist in product masterdata. Please maintain it!", METHOD_NAME
+        Logger.LogError "Product: " & ProductId & " do not exist in product masterdata. Please maintain it!", METHOD_NAME
         err.Raise ERR_DATA_NOT_FOUND, _
-            "ProcessSingleProduct", "Product: " & productId & " do not exist in product masterdata. Please maintain it!"
+            "ProcessSingleProduct", "Product: " & ProductId & " do not exist in product masterdata. Please maintain it!"
     End If
         
-    If (Not ctx.Boms.Exists(productId)) Then ctx.Boms.Add productId, New Models_BomHeaderEntity
-    If (Not ctx.Routings.Exists(productId)) Then ctx.Routings.Add productId, New Collection
+    If (Not ctx.Boms.Exists(ProductId)) Then ctx.Boms.Add ProductId, New Models_BomHeaderEntity
+    If (Not ctx.Routings.Exists(ProductId)) Then ctx.Routings.Add ProductId, New Collection
     
-    Set outBomHeader = ctx.Boms(productId) ' Get Bill of Materials
-    Set outRoutings = ctx.Routings(productId) ' Get Routings
+    Set outBomHeader = ctx.Boms(ProductId) ' Get Bill of Materials
+    Set outRoutings = ctx.Routings(ProductId) ' Get Routings
 
 End Sub
 
 Private Sub LoadProductTransactionalData( _
-    ByVal productId As String, _
+    ByRef Product As Models_ProductEntity, _
     ByRef ctx As Models_MrpEngineContext, _
     ByRef outOnHand As Double, _
     ByRef outDemands As Collection, _
     ByRef outOrders As Collection)
     
-    LogInfo productId & ": Loading Transactional Data", "Services_MrpEngine.LoadProductTransactionalData"
+    Dim m_pid As String
+    m_pid = Product.Id
     
-    If (Not ctx.Inventories.Exists(productId)) Then ctx.Inventories.Add productId, 0    ' Get initial inventory
-    If (Not ctx.Demands.Exists(productId)) Then ctx.Demands.Add productId, New Collection
-    If (Not ctx.Orders.Exists(productId)) Then ctx.Orders.Add productId, New Collection
+    Logger.LogInfo m_pid & ": Loading Transactional Data", "Services_MrpEngine.LoadProductTransactionalData"
     
-    outOnHand = ctx.Inventories(productId)
-    Set outDemands = ctx.Demands(productId)
-    Set outOrders = ctx.Orders(productId)
+    If (Not ctx.Inventories.Exists(m_pid)) Then ctx.Inventories.Add m_pid, 0    ' Get initial inventory
+    If (Not ctx.Demands.Exists(m_pid)) Then ctx.Demands.Add m_pid, New Collection
+    If (Not ctx.Orders.Exists(m_pid)) Then ctx.Orders.Add m_pid, New Collection
+    
+    outOnHand = ctx.Inventories(m_pid)
+    Set outDemands = ctx.Demands(m_pid)
+    Set outOrders = ctx.Orders(m_pid)
 
 End Sub
 
-Public Sub HandleNegativeStock(ByVal productId As String, ByRef outOnHand, ByRef ctx As Models_MrpEngineContext)
+Public Sub HandleNegativeStock(ByRef Product As Models_ProductEntity, ByRef outOnHand, ByRef ctx As Models_MrpEngineContext)
     
     If outOnHand >= 0 Then Exit Sub
     
-    LogWarn productId & ": Handling negative stock", "Services_MrpEngine.HandleNegativeStock"
+    Logger.LogWarn Product.Id & ": Handling negative stock", "Services_MrpEngine.HandleNegativeStock"
     
     Dim demandFac As IDemandFactory
     Set demandFac = New Factories_DemandFactoryV2
     
-    If (Not ctx.Demands.Exists(productId)) Then _
-        ctx.Demands.Add productId, New Collection
+    If (Not ctx.Demands.Exists(Product.Id)) Then _
+        ctx.Demands.Add Product.Id, New Collection
     
-    demandFac.GenerateNegativeStockDemand productId, Abs(outOnHand), ctx
+    demandFac.GenerateNegativeStockDemand Product, Abs(outOnHand), ctx
     
     ' Negative stock has been handled, so set stock to zero
     outOnHand = 0
     
 End Sub
-
+Public Sub HandleSafetyStockQuantity(ByRef Product As Models_ProductEntity, ByRef ctx As Models_MrpEngineContext)
+    
+    If Product.SafetyStockQuantity <= 0 Then Exit Sub
+    
+    Logger.LogInfo Product.Id & ": Handling safety stock", "Services_MrpEngine.HandleSafetyStockQuantity"
+    
+    Dim demandFac As IDemandFactory
+    Set demandFac = New Factories_DemandFactoryV2
+    
+    If (Not ctx.Demands.Exists(Product.Id)) Then _
+        ctx.Demands.Add Product.Id, New Collection
+    
+    demandFac.GenerateSafetyStockDemand Product, ctx
+    
+End Sub
 Public Sub ApplyBomItemsToOrders(ByRef Bom As Models_BomHeaderEntity, ByRef outOrders As Collection)
 
     If (outOrders Is Nothing) Then Exit Sub
@@ -236,7 +328,7 @@ Public Sub ApplyBomItemsToOrders(ByRef Bom As Models_BomHeaderEntity, ByRef outO
     If (Bom.items Is Nothing) Then Exit Sub
     If (outOrders.Count = 0) Then Exit Sub
     
-    LogInfo "Applying Bill of Material Items to all orders", "Services_MrpEngine.ApplyBomItemsToOrders"
+    Logger.LogInfo "Applying Bill of Material Items to all orders", "Services_MrpEngine.ApplyBomItemsToOrders"
     
     Dim m_order As Models_OrderEntity
     For Each m_order In outOrders
@@ -245,11 +337,11 @@ Public Sub ApplyBomItemsToOrders(ByRef Bom As Models_BomHeaderEntity, ByRef outO
     
 End Sub
 
-Public Sub ReduceDemandWithAvailableStock(ByVal productId As String, ByRef outOnHand, ByRef outDemand As Collection, ByRef outOrders As Collection)
+Public Sub ReduceDemandWithAvailableStock(ByRef Product As Models_ProductEntity, ByRef outOnHand, ByRef outDemand As Collection, ByRef outOrders As Collection)
 
     If outOnHand <= 0 Or outDemand.Count = 0 Then Exit Sub
     
-    LogInfo productId & " BalanceOnHand is " & outOnHand & " pcs. Starting to net demand with it.", "Services_MrpEngine.ReduceDemandWithAvailableStock"
+    Logger.LogInfo Product.Id & " BalanceOnHand is " & outOnHand & " pcs. Starting to net demand with it.", "Services_MrpEngine.ReduceDemandWithAvailableStock"
     
     Dim allocated As Double
     Dim dem As Models_DemandEntity
@@ -261,20 +353,20 @@ Public Sub ReduceDemandWithAvailableStock(ByVal productId As String, ByRef outOn
     Next
     
     If (outOnHand > 0) Then
-        LogWarn productId & " Remaining BalanceOnHand after demand netting is " & outOnHand, "Services_MrpEngine.ReduceDemandWithAvailableStock"
+        Logger.LogWarn Product.Id & " Remaining BalanceOnHand after demand netting is " & outOnHand, "Services_MrpEngine.ReduceDemandWithAvailableStock"
     Else
-        LogInfo productId & " BalanceOnHand completely netted by demand." & outOnHand, "Services_MrpEngine.ReduceDemandWithAvailableStock"
+        Logger.LogInfo Product.Id & " BalanceOnHand completely netted by demand." & outOnHand, "Services_MrpEngine.ReduceDemandWithAvailableStock"
     End If
 
 End Sub
 
-Public Sub ReduceDemandWithMrpRelevantOrders(ByVal productId As String, ByRef outOnHand, ByRef outDemand As Collection, ByRef outOrders As Collection)
+Public Sub ReduceDemandWithMrpRelevantOrders(ByRef Product As Models_ProductEntity, ByRef outOnHand, ByRef outDemand As Collection, ByRef outOrders As Collection)
 
     If (outOnHand > 0) Then Exit Sub
     If (outDemand.Count = 0) Then Exit Sub
     If (outOrders.Count = 0) Then Exit Sub
 
-    LogInfo productId & " Reducing " & outDemand.Count & " Demands with " & outOrders.Count & "Orders", "Services_MrpEngine.ReduceDemandWithMrpRelevantOrders"
+    Logger.LogInfo Product.Id & " Reducing " & outDemand.Count & " Demands with " & outOrders.Count & "Orders", "Services_MrpEngine.ReduceDemandWithMrpRelevantOrders"
     
     Dim m_ord As Models_OrderEntity
     Dim m_dem As Models_DemandEntity
@@ -319,21 +411,21 @@ Private Function CloneOrders(ByVal Orders As Collection) As Collection
     
 End Function
 
-Private Sub SortOrdersAndDemands(ByVal productId As String, ByRef Demands As Collection, ByRef Orders As Collection)
+Private Sub SortOrdersAndDemands(ByRef Product As Models_ProductEntity, ByRef Demands As Collection, ByRef Orders As Collection)
 
     Const METHOD_NAME = "Services_MrpEngine.SortOrdersAndDemands"
     
     If (Demands Is Nothing) Then
-        LogDebug productId & " No demands to sort.", METHOD_NAME
+        Logger.LogDebug Product.Id & " No demands to sort.", METHOD_NAME
     Else
-        LogDebug productId & " Sorting " & Demands.Count & " demands.", METHOD_NAME
+        Logger.LogDebug Product.Id & " Sorting " & Demands.Count & " demands.", METHOD_NAME
         SortCollectionByDueTime Demands
     End If
     
     If (Orders Is Nothing) Then
-        LogDebug productId & " No orders to sort.", METHOD_NAME
+        Logger.LogDebug Product.Id & " No orders to sort.", METHOD_NAME
     Else
-        LogDebug productId & " Sorting " & Orders.Count & " orders.", METHOD_NAME
+        Logger.LogDebug Product.Id & " Sorting " & Orders.Count & " orders.", METHOD_NAME
         SortCollectionByDueTime Orders
     End If
     

@@ -1,12 +1,11 @@
-VERSION 1.0 CLASS
-BEGIN
-  MultiUse = -1  'True
-END
 Attribute VB_Name = "Models_BomItemEntity"
+Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
 Option Explicit
 
 ' Private fields
@@ -14,7 +13,7 @@ Private m_ComponentId As String
 Private m_Quantity As Double
 Private m_StartTime As Date
 Private m_EndTime As Date
-Private m_ComponentType As String
+Private m_ComponentType As BomType
 
 ' ComponentId Property
 Public Property Get componentId() As String
@@ -26,11 +25,11 @@ Public Property Let componentId(ByVal value As String)
 End Property
 
 ' ComponentType Property
-Public Property Get ComponentType() As String
+Public Property Get ComponentType() As BomType
     ComponentType = m_ComponentType
 End Property
 
-Public Property Let ComponentType(ByVal value As String)
+Public Property Let ComponentType(ByVal value As BomType)
     m_ComponentType = value
 End Property
 
@@ -62,7 +61,7 @@ Public Property Let EndTime(ByVal value As Date)
 End Property
 
 ' Initialize method
-Public Sub Initialize(componentId As String, Quantity As Double, Optional StartTime As Date = #1/1/2000#, Optional EndTime As Date = #12/31/9999#, Optional ComponentType As String = "")
+Public Sub Initialize(componentId As String, Quantity As Double, Optional StartTime As Date = #1/1/2000#, Optional EndTime As Date = #12/31/9999#, Optional ComponentType As BomType = BomType_ManufacturingBillOfMaterials)
 
     Me.componentId = componentId
     Me.Quantity = Quantity

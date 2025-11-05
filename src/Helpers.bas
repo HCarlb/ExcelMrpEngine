@@ -1,7 +1,11 @@
-Attribute VB_Name = "HelperFunctions"
+Attribute VB_Name = "Helpers"
 Option Explicit
 
-Function NewGUID$(Optional lowercase As Boolean, Optional parens As Boolean)
+Public Function CalculateScrapRatio(ScrapRate As Double) As Double
+    CalculateScrapRatio = 1 - ScrapRate
+End Function
+
+Public Function NewGUID$(Optional lowercase As Boolean, Optional parens As Boolean)
     Dim k&, h$
     NewGUID$ = Space(36)
     For k = 1 To Len(NewGUID$)
@@ -123,6 +127,78 @@ Private Sub QuickSortArrayByDueTime(ByRef arr() As Object, ByVal left As Long, B
     End If
 End Sub
 
+Public Sub SortCollectionByMrpEventTime(ByRef coll As Collection)
+    Dim arr() As Object
+    Dim i As Long
+    
+    ' Check if collection is empty
+    If coll.Count = 0 Then Exit Sub
+    
+    ' Convert collection to array
+    ReDim arr(1 To coll.Count)
+    For i = 1 To coll.Count
+        Set arr(i) = coll(i)
+    Next i
+    
+    ' Sort the array using QuickSort (automatically calculate bounds)
+    QuickSortArrayByMrpEventTime arr, LBound(arr), UBound(arr)
+    
+    ' Clear and rebuild collection
+    Set coll = New Collection
+    For i = LBound(arr) To UBound(arr)
+        coll.Add arr(i)
+    Next i
+End Sub
+
+Private Sub QuickSortArrayByMrpEventTime(ByRef arr() As Object, ByVal left As Long, ByVal right As Long)
+    Dim i As Long, j As Long
+    Dim pivot As Date
+    Dim pivotType As ElementType
+    Dim temp As Object
+    
+    On Error GoTo ErrorHandler
+    
+    If left < right Then
+        i = left
+        j = right
+        
+        ' Null check
+        If arr((left + right) \ 2) Is Nothing Then Exit Sub
+        pivot = arr((left + right) \ 2).EventTime
+        pivotType = arr((left + right) \ 2).ElementType
+        
+        Do While i <= j
+            ' Compare EventTime first, then ElementType by custom order if equal
+            Do While i <= right And (arr(i).EventTime < pivot Or _
+                                      (arr(i).EventTime = pivot And arr(i).ElementType < pivotType))
+                i = i + 1
+            Loop
+            
+            Do While j >= left And (arr(j).EventTime > pivot Or _
+                                     (arr(j).EventTime = pivot And arr(j).ElementType > pivotType))
+                j = j - 1
+            Loop
+            
+            If i <= j Then
+                ' Swap
+                Set temp = arr(i)
+                Set arr(i) = arr(j)
+                Set arr(j) = temp
+                i = i + 1
+                j = j - 1
+            End If
+        Loop
+        
+        If left < j Then QuickSortArrayByMrpEventTime arr, left, j
+        If i < right Then QuickSortArrayByMrpEventTime arr, i, right
+    End If
+    
+    Exit Sub
+    
+ErrorHandler:
+    Debug.Print "QuickSort Error: " & err.Description
+    err.Raise err.Number, "QuickSortArrayByMrpEventTime", err.Description
+End Sub
 
 Public Function CalculateOffsetTime(OffsetSeconds As Long, DateTime As Date) As Date
     
