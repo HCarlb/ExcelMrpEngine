@@ -10,6 +10,8 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private Const CLASS_NAME As String = "Services_LowLevelCodeService"
+Private Const MIN_EXPECTED_LEVEL As Long = 0
+Private Const MAX_REASONABLE_LEVEL As Long = 100
 
 
 ' Calculates low-level codes for Bill of Materials hierarchy
@@ -17,8 +19,12 @@ Private Const CLASS_NAME As String = "Services_LowLevelCodeService"
 Public Function Calculate(ByVal Bom As Object) As Object
     Const PROCEDURE_NAME As String = CLASS_NAME & ".Calculate"
     
-    Logger.LogInfo "Calculating LowLevelCodes.", PROCEDURE_NAME
-    Logger.LogDebug "BOM contains " & Bom.Count & " products.", PROCEDURE_NAME
+    If Bom Is Nothing Then
+        Logger.LogError "BOM parameter is Nothing.", PROCEDURE_NAME
+        err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "BOM cannot be Nothing."
+    End If
+    
+    Logger.LogInfo "Calculating LowLevelCodes for " & Bom.Count & " products.", PROCEDURE_NAME
     
     Dim levelDict As Object
     Set levelDict = InitializeLowLevelCodes(Bom)
@@ -28,12 +34,13 @@ Public Function Calculate(ByVal Bom As Object) As Object
     Dim iterations As Long
     iterations = CalculateLevelsIteratively(Bom, levelDict)
     
-    Logger.LogInfo "LowLevelCode Calculation completed in " & iterations & " iterations.", PROCEDURE_NAME
-    Logger.LogDebug "Final component count: " & levelDict.Count, PROCEDURE_NAME
+    ' Validate results
+    ValidateResults levelDict, PROCEDURE_NAME
+    
+    Logger.LogInfo "LowLevelCode calculation completed in " & iterations & " iterations.", PROCEDURE_NAME
+    LogStatistics levelDict, PROCEDURE_NAME
     
     Set Calculate = GetKeysSortedByValues(levelDict)
-    
-    Logger.LogDebug "Results sorted and returned.", PROCEDURE_NAME
 End Function
 
 ' Initialize all products and components with level 0
@@ -58,6 +65,11 @@ Public Function InitializeLowLevelCodes(ByRef Bom As Object) As Object
     For Each key In Bom.Keys
         ProductId = CStr(key)
         
+        If Len(Trim$(ProductId)) = 0 Then
+            Logger.LogError "Empty or whitespace-only Product ID found.", PROCEDURE_NAME
+            err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Invalid Product ID in BOM."
+        End If
+        
         ' Add product if not already present
         If Not levelDict.Exists(ProductId) Then
             AddToLevelDict levelDict, ProductId
@@ -66,25 +78,22 @@ Public Function InitializeLowLevelCodes(ByRef Bom As Object) As Object
         
         ' Process components
         If Not Bom(key).items Is Nothing Then
-            Logger.LogDebug "Processing components for product: " & ProductId, PROCEDURE_NAME
-            
             For Each item In Bom(key).items
                 If item.ComponentType = BomType_ManufacturingBillOfMaterials Then
                     componentId = item.componentId
                     
-                    If Not levelDict.Exists(componentId) Then
+                    If Len(Trim$(componentId)) = 0 Then
+                        Logger.LogWarn "Empty component ID found for product: " & ProductId, PROCEDURE_NAME
+                    ElseIf Not levelDict.Exists(componentId) Then
                         AddToLevelDict levelDict, componentId
                         componentCount = componentCount + 1
                     End If
                 End If
             Next item
-        Else
-            Logger.LogDebug "Product " & ProductId & " has no components.", PROCEDURE_NAME
         End If
     Next key
     
     Logger.LogInfo "Initialized " & productCount & " products and " & componentCount & " unique components.", PROCEDURE_NAME
-    Logger.LogDebug "Total unique items in level dictionary: " & levelDict.Count, PROCEDURE_NAME
     
     Set InitializeLowLevelCodes = levelDict
 End Function
@@ -94,8 +103,8 @@ Public Sub AddToLevelDict(ByRef dict As Object, ByVal Id As String)
     Const PROCEDURE_NAME As String = CLASS_NAME & ".AddToLevelDict"
     
     If Not dict.Exists(Id) Then
-        dict(Id) = 0
-        Logger.LogDebug "Added '" & Id & "' to level dictionary with level 0.", PROCEDURE_NAME
+        dict(Id) = MIN_EXPECTED_LEVEL
+        Logger.LogDebug "Added '" & Id & "' to level dictionary with level " & MIN_EXPECTED_LEVEL & ".", PROCEDURE_NAME
     End If
 End Sub
 
@@ -111,20 +120,26 @@ Public Function CalculateLevelsIteratively(ByRef Bom As Object, ByRef levelDict 
     Dim ProductId As String
     Dim parentLevel As Long
     Dim changesInIteration As Long
+    Dim unchangedIterations As Long
     
     iterations = 0
+    unchangedIterations = 0
     
     Do
-        ' Guard against infinite loops
         iterations = iterations + 1
-        
-        Logger.LogDebug "Starting iteration " & iterations & "...", PROCEDURE_NAME
         
         If iterations > MRP_LOWLEVELCODE_MAX_ITERATIONS Then
             Dim errorMsg As String
-            errorMsg = "Maximum loop iterations reached (possible infinite loop or circular reference)"
+            errorMsg = "Maximum iterations (" & MRP_LOWLEVELCODE_MAX_ITERATIONS & _
+                      ") reached. Possible circular reference in BOM."
             Logger.LogError errorMsg, PROCEDURE_NAME
+            LogPotentialCircularReferences Bom, levelDict, PROCEDURE_NAME
             err.Raise ERR_MAX_LOOP_ITERATIONS, PROCEDURE_NAME, errorMsg
+        End If
+        
+        ' Log progress every 10 iterations
+        If iterations Mod 10 = 0 Then
+            Logger.LogDebug "Iteration " & iterations & " in progress...", PROCEDURE_NAME
         End If
         
         changed = False
@@ -134,10 +149,9 @@ Public Function CalculateLevelsIteratively(ByRef Bom As Object, ByRef levelDict 
         For Each key In Bom.Keys
             ProductId = CStr(key)
             
-            ' Validate product ID
-            If Len(ProductId) = 0 Then
-                Logger.LogError "Empty Product ID found in Bill of Materials.", PROCEDURE_NAME
-                err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Empty Product ID found."
+            If Not levelDict.Exists(ProductId) Then
+                Logger.LogWarn "Product '" & ProductId & "' not found in level dictionary.", PROCEDURE_NAME
+                GoTo NextProduct
             End If
             
             parentLevel = levelDict(ProductId)
@@ -147,13 +161,16 @@ Public Function CalculateLevelsIteratively(ByRef Bom As Object, ByRef levelDict 
                 changed = True
                 changesInIteration = changesInIteration + 1
             End If
+            
+NextProduct:
         Next key
         
-'        If changed Then
-'            Logger.LogDebug "Iteration " & iterations & " completed. Changes made to " & changesInIteration & " products.", PROCEDURE_NAME
-'        Else
-'            Logger.LogDebug "Iteration " & iterations & " completed. No changes made - convergence reached.", PROCEDURE_NAME
-'        End If
+        If changed Then
+            unchangedIterations = 0
+            Logger.LogDebug "Iteration " & iterations & ": updated " & changesInIteration & " product(s).", PROCEDURE_NAME
+        Else
+            unchangedIterations = unchangedIterations + 1
+        End If
         
     Loop While changed
     
@@ -180,38 +197,108 @@ Public Function UpdateComponentLevels(ByVal items As Object, _
     Dim componentLevel As Long
     Dim levelChanged As Boolean
     Dim updatedCount As Long
+    Dim newLevel As Long
     
     levelChanged = False
     updatedCount = 0
+    newLevel = parentLevel + 1
     
     For Each item In items
         If item.ComponentType = BomType_ManufacturingBillOfMaterials Then
             componentId = item.componentId
+            
+            If Not levelDict.Exists(componentId) Then
+                Logger.LogWarn "Component '" & componentId & "' not in level dictionary (parent: " & parentId & ").", PROCEDURE_NAME
+                GoTo NextComponent
+            End If
+            
             componentLevel = levelDict(componentId)
             
             ' Component must be at least one level below its parent
             If componentLevel <= parentLevel Then
-                levelDict(componentId) = parentLevel + 1
+                levelDict(componentId) = newLevel
                 levelChanged = True
                 updatedCount = updatedCount + 1
                 
-                If Len(parentId) > 0 Then
-                    Logger.LogDebug "Updated component '" & componentId & "' level from " & componentLevel & _
-                             " to " & (parentLevel + 1) & " (parent: " & parentId & ", level: " & parentLevel & ")", _
-                             PROCEDURE_NAME
-                Else
-                    Logger.LogDebug "Updated component '" & componentId & "' level from " & componentLevel & _
-                             " to " & (parentLevel + 1) & " (parent level: " & parentLevel & ")", _
-                             PROCEDURE_NAME
-                End If
+                Logger.LogDebug "Updated '" & componentId & "' level: " & componentLevel & _
+                         " -> " & newLevel & " (parent: '" & parentId & "', level: " & parentLevel & ")", _
+                         PROCEDURE_NAME
             End If
         End If
+        
+NextComponent:
     Next item
-    
-    If updatedCount > 0 And Len(parentId) > 0 Then
-        Logger.LogDebug "Updated " & updatedCount & " component(s) for parent '" & parentId & "'.", PROCEDURE_NAME
-    End If
     
     UpdateComponentLevels = levelChanged
 End Function
+
+' Validate calculation results
+Private Sub ValidateResults(ByRef levelDict As Object, ByVal callerName As String)
+    Dim key As Variant
+    Dim level As Long
+    Dim invalidCount As Long
+    
+    invalidCount = 0
+    
+    For Each key In levelDict.Keys
+        level = levelDict(key)
+        
+        If level < MIN_EXPECTED_LEVEL Then
+            Logger.LogWarn "Product '" & key & "' has negative level: " & level, callerName
+            invalidCount = invalidCount + 1
+        ElseIf level > MAX_REASONABLE_LEVEL Then
+            Logger.LogWarn "Product '" & key & "' has unusually high level: " & level & _
+                          " (possible deep BOM or circular reference)", callerName
+            invalidCount = invalidCount + 1
+        End If
+    Next key
+    
+    If invalidCount > 0 Then
+        Logger.LogWarn "Found " & invalidCount & " products with questionable levels.", callerName
+    End If
+End Sub
+
+' Log summary statistics about calculated levels
+Private Sub LogStatistics(ByRef levelDict As Object, ByVal callerName As String)
+    If levelDict.Count = 0 Then Exit Sub
+    
+    Dim key As Variant
+    Dim level As Long
+    Dim minLevel As Long
+    Dim maxLevel As Long
+    Dim totalLevels As Long
+    
+    minLevel = 999999
+    maxLevel = -1
+    totalLevels = 0
+    
+    For Each key In levelDict.Keys
+        level = levelDict(key)
+        If level < minLevel Then minLevel = level
+        If level > maxLevel Then maxLevel = level
+        totalLevels = totalLevels + level
+    Next key
+    
+    Logger.LogInfo "Level statistics: Min=" & minLevel & ", Max=" & maxLevel & _
+                  ", Avg=" & Format$(totalLevels / levelDict.Count, "0.0"), callerName
+End Sub
+
+' Log products that might be involved in circular references
+Private Sub LogPotentialCircularReferences(ByRef Bom As Object, ByRef levelDict As Object, ByVal callerName As String)
+    Dim key As Variant
+    Dim level As Long
+    Dim suspectCount As Long
+    
+    suspectCount = 0
+    Logger.LogDebug "Products with highest levels (potential circular references):", callerName
+    
+    For Each key In levelDict.Keys
+        level = levelDict(key)
+        If level > 50 Then ' Arbitrary threshold
+            Logger.LogDebug "  '" & key & "': level " & level, callerName
+            suspectCount = suspectCount + 1
+            If suspectCount >= 10 Then Exit For ' Limit output
+        End If
+    Next key
+End Sub
 
