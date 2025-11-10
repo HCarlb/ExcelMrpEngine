@@ -32,13 +32,14 @@ End Function
 
 Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As Object
     
-    Logger.LogInfo "Loading Mrp Context Calendars ", "Services_MrpContextLoader.LoadCalendarsFromTable"
+    Logger.LogInfo "Loading Mrp Context Calendars", "Services_MrpContextLoader.LoadCalendarsFromTable"
     
     Dim tbl As ListObject
     Dim row As ListRow
-    dim resid as String
-    Dim m_start as Date
-    Dim m_end as Date
+    Dim resid As String
+    Dim m_start As Date
+    Dim m_end As Date
+    Dim calendar As Models_ProductionCalendar
 
     Dim dict As Object
     Set dict = CreateObject("Scripting.Dictionary")
@@ -54,13 +55,25 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
         m_start = GetDateValue(row, tbl, COL_START_TIME)
         m_end = GetDateValue(row, tbl, COL_END_TIME)
 
-        ' Check if worcenter already exists in dictionary
+        ' Check if resource already exists in dictionary
         If Not dict.Exists(resid) Then
-            dict.Add resid, New Models_ProductionCalendar
+            Set calendar = New Models_ProductionCalendar
+            dict.Add resid, calendar
+        Else
+            Set calendar = dict(resid)
         End If
-        dict(resid).AddTimeSlot m_start, m_end
+        
+        ' Add time slot to the calendar
+        calendar.AddTimeSlot m_start, m_end
+        
+        Logger.LogDebug "Added calendar slot for resource '" & resid & "': " & _
+                       Format(m_start, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                       Format(m_end, "yyyy-mm-dd hh:nn:ss"), _
+                       "Services_MrpContextLoader.LoadCalendarsFromTable"
         
     Next row
+    
+    Logger.LogInfo "Loaded " & dict.Count & " production calendars", "Services_MrpContextLoader.LoadCalendarsFromTable"
     
     Set LoadCalendarsFromTable = dict
     

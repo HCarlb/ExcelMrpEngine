@@ -457,8 +457,13 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     
     ' Check if routing exists for this product
     If Not ctx.Routings.Exists(Product.Id) Then
-        Logger.LogDebug "Product " & Product.Id & " has no routing defined", METHOD_NAME
+        Logger.LogDebug "Product " & Product.Id & " has no routing defined, using product lead time", METHOD_NAME
         order.ResourceId = ""
+        ' Use product lead time + safety time when no routing exists (no calendar)
+        Dim productTimeSeconds As Long
+        productTimeSeconds = Product.LeadtimeSeconds + Product.SafetyTimeOffsetSeconds
+        order.PlannedEndTime = order.DueTime
+        order.PlannedStartTime = DateAdd("s", -productTimeSeconds, order.PlannedEndTime)
         Exit Sub
     End If
     
@@ -469,6 +474,9 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     If routings.Count = 0 Then
         Logger.LogWarn "No routing found for product " & Product.Id, METHOD_NAME
         order.ResourceId = ""
+        ' Fall back to product lead time only
+        order.PlannedEndTime = order.DueTime
+        order.PlannedStartTime = DateAdd("s", -(Product.LeadtimeSeconds + Product.SafetyTimeOffsetSeconds), order.PlannedEndTime)
         Exit Sub
     End If
     
@@ -477,6 +485,90 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     Set routing = routings(1)
     order.ResourceId = routing.ResourceId
     
-    Logger.LogDebug "Assigned resource '" & routing.ResourceId & "' to order " & order.Id & " for product " & Product.Id, METHOD_NAME
+    ' Calculate total time needed (backward scheduling from DueTime)
+    Dim processingTimeSeconds As Long
+    Dim leadTimeSeconds As Long
+    Dim safetyTimeSeconds As Long
+    Dim totalTimeSeconds As Long
+    
+    ' Processing time for the quantity (time per piece * quantity)
+    processingTimeSeconds = routing.ProcessingTimeSeconds * order.NetQuantity
+    leadTimeSeconds = Product.LeadtimeSeconds
+    safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
+    
+    ' Total = Lead time + Safety buffer + Processing time
+    totalTimeSeconds = leadTimeSeconds + safetyTimeSeconds + processingTimeSeconds
+    
+    ' Convert seconds to days for VBA Date calculations (ProductionCalendar uses days)
+    Dim totalDays As Double
+    Dim productionDays As Double
+    totalDays = totalTimeSeconds / 86400#  ' 86400 seconds in a day
+    productionDays = (leadTimeSeconds + processingTimeSeconds) / 86400#
+    
+    ' Backward scheduling with calendar consideration
+    ' DueTime = when order should be in stock (final deadline)
+    ' PlannedEndTime = when production completes (DueTime - SafetyTime)
+    ' PlannedStartTime = when production starts (PlannedEndTime - LeadTime - ProcessingTime)
+    
+    If ctx.Calendars.Exists(routing.ResourceId) Then
+        Dim calendar As Models_ProductionCalendar
+        Set calendar = ctx.Calendars(routing.ResourceId)
+        Dim validDueTime As Date
+        
+        On Error Resume Next
+        ' First, find when order should be in stock (validate DueTime against calendar)
+        validDueTime = calendar.GetValidSlotTime(order.DueTime)
+        
+        If Err.Number <> 0 Then
+            Logger.LogWarn "Could not find valid slot for DueTime " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
+                          " on resource '" & routing.ResourceId & "': " & Err.Description & _
+                          ". Using DueTime as-is.", METHOD_NAME
+            Err.Clear
+            validDueTime = order.DueTime
+        End If
+        
+        ' Calculate when production must complete (before safety time buffer)
+        Dim safetyDays As Double
+        safetyDays = safetyTimeSeconds / 86400#
+        order.PlannedEndTime = calendar.GetOffsettedTime(validDueTime, -safetyDays)
+        
+        If Err.Number <> 0 Then
+            Logger.LogWarn "Could not calculate PlannedEndTime with safety offset: " & Err.Description & _
+                          ". Using simple calculation.", METHOD_NAME
+            Err.Clear
+            order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, validDueTime)
+        Else
+            Logger.LogDebug "Order " & order.Id & " production must complete by " & _
+                           Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
+                           " (safety buffer before DueTime: " & safetyTimeSeconds & "s)", METHOD_NAME
+        End If
+        
+        ' Now calculate start time backwards from the production end time
+        order.PlannedStartTime = calendar.GetOffsettedTime(order.PlannedEndTime, -productionDays)
+        
+        If Err.Number <> 0 Then
+            Logger.LogWarn "Calendar calculation failed for resource '" & routing.ResourceId & _
+                          "': " & Err.Description & ". Falling back to simple calculation.", METHOD_NAME
+            Err.Clear
+            order.PlannedStartTime = DateAdd("s", -(leadTimeSeconds + processingTimeSeconds), order.PlannedEndTime)
+        Else
+            Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & routing.ResourceId & "'", METHOD_NAME
+        End If
+        On Error GoTo 0
+    Else
+        ' No calendar for this resource, use simple calculation
+        ' PlannedEndTime = DueTime - SafetyTime (when production should complete)
+        order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
+        ' PlannedStartTime = PlannedEndTime - LeadTime - ProcessingTime
+        order.PlannedStartTime = DateAdd("s", -(leadTimeSeconds + processingTimeSeconds), order.PlannedEndTime)
+        Logger.LogDebug "No calendar for resource '" & routing.ResourceId & "', using simple calculation", METHOD_NAME
+    End If
+    
+    Logger.LogDebug "Order " & order.Id & " scheduled: " & _
+                   Format(order.PlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                   Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
+                   " → stock by " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
+                   " (Lead:" & leadTimeSeconds & "s + Processing:" & processingTimeSeconds & _
+                   "s + Safety:" & safetyTimeSeconds & "s)", METHOD_NAME
     
 End Sub
