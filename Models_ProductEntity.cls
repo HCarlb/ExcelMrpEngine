@@ -17,7 +17,7 @@ Private pLotSize As Double
 Private pProductType As ProductType
 Private pSafetyTimeOffsetSeconds As Long
 Private pSafetyStockQuantity As Double
-Private pLeadtimeSeconds As Long
+Private pProcurementLeadtimeSeconds As Long
 Private pScrapRate As Double
 
 ' ProductId Property
@@ -76,15 +76,15 @@ Public Property Let SafetyTimeOffsetSeconds(ByVal value As Double)
     pSafetyTimeOffsetSeconds = value ' Do not protect against negatives, so it wi
 End Property
 
-' SafetyTimeOffsetSeconds Property
-Public Property Get LeadtimeSeconds() As Double
-    LeadtimeSeconds = pLeadtimeSeconds
+' ProcurementLeadtimeSeconds Property
+Public Property Get ProcurementLeadtimeSeconds() As Double
+    ProcurementLeadtimeSeconds = pProcurementLeadtimeSeconds
 End Property
 
-Public Property Let LeadtimeSeconds(ByVal value As Double)
+Public Property Let ProcurementLeadtimeSeconds(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "LeadtimeSeconds cannot be a negative value"
-    pLeadtimeSeconds = value
+        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "ProcurementLeadtimeSeconds cannot be a negative value"
+    pProcurementLeadtimeSeconds = value
 End Property
 
 ' ScrapRate Property

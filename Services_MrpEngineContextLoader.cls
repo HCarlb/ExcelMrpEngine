@@ -108,7 +108,7 @@ Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As 
         Product.ScrapRate = GetDoubleValue(row, tbl, COL_SCRAP_RATE, 0)
         Product.SafetyTimeOffsetSeconds = GetDoubleValue(row, tbl, COL_SAFETY_TIME_OFFSET_SECONDS, 0)
         Product.SafetyStockQuantity = GetDoubleValue(row, tbl, COL_SAFETY_STOCK_QUANTITY, 0)
-        Product.LeadtimeSeconds = GetDoubleValue(row, tbl, COL_LEADTIME_SECONDS, 0)
+        Product.ProcurementLeadtimeSeconds = GetDoubleValue(row, tbl, COL_PROCUREMENT_LEADTIME_SECONDS, 0)
         
         ' Parse the LotSizingMethod
         sLotSizingMethod = GetStringValue(row, tbl, COL_LOT_SIZING_METHOD)
@@ -184,6 +184,7 @@ Private Function LoadRoutingsFromTable(ws As Worksheet, tableName As String) As 
         routing.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
         routing.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
         routing.ProcessingTimeSeconds = GetLongValue(row, tbl, COL_PROCESSING_TIME_SECONDS, 0)
+        routing.LeadtimeSeconds = GetLongValue(row, tbl, COL_LEADTIME_SECONDS, 0)
         
         ' Check if ProductId already exists in dictionary
         If Not dict.Exists(routing.ProductId) Then

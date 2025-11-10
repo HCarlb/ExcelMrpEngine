@@ -457,11 +457,11 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     
     ' Check if routing exists for this product
     If Not ctx.Routings.Exists(Product.Id) Then
-        Logger.LogDebug "Product " & Product.Id & " has no routing defined, using product lead time", METHOD_NAME
+        Logger.LogDebug "Product " & Product.Id & " has no routing defined, using product procurement lead time", METHOD_NAME
         order.ResourceId = ""
-        ' Use product lead time + safety time when no routing exists (no calendar)
+        ' Use product procurement lead time + safety time when no routing exists (for BUY items)
         Dim productTimeSeconds As Long
-        productTimeSeconds = Product.LeadtimeSeconds + Product.SafetyTimeOffsetSeconds
+        productTimeSeconds = Product.ProcurementLeadtimeSeconds + Product.SafetyTimeOffsetSeconds
         order.PlannedEndTime = order.DueTime
         order.PlannedStartTime = DateAdd("s", -productTimeSeconds, order.PlannedEndTime)
         Exit Sub
@@ -474,9 +474,9 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     If routings.Count = 0 Then
         Logger.LogWarn "No routing found for product " & Product.Id, METHOD_NAME
         order.ResourceId = ""
-        ' Fall back to product lead time only
+        ' Fall back to product procurement lead time
         order.PlannedEndTime = order.DueTime
-        order.PlannedStartTime = DateAdd("s", -(Product.LeadtimeSeconds + Product.SafetyTimeOffsetSeconds), order.PlannedEndTime)
+        order.PlannedStartTime = DateAdd("s", -(Product.ProcurementLeadtimeSeconds + Product.SafetyTimeOffsetSeconds), order.PlannedEndTime)
         Exit Sub
     End If
     
@@ -493,7 +493,9 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     
     ' Processing time for the quantity (time per piece * quantity)
     processingTimeSeconds = routing.ProcessingTimeSeconds * order.NetQuantity
-    leadTimeSeconds = Product.LeadtimeSeconds
+    ' Lead time now comes from routing (resource-specific)
+    leadTimeSeconds = routing.LeadtimeSeconds
+    ' Safety time remains at product level (business policy)
     safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
     
     ' Total = Lead time + Safety buffer + Processing time

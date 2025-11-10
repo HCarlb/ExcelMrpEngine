@@ -14,6 +14,7 @@ Option Explicit
 Private pProductId As String
 Private pResourceId As String
 Private pProcessingTimeSeconds As Long
+Private pLeadtimeSeconds As Long
 
 ' Properties
 Public Property Get ProductId() As String
@@ -40,9 +41,18 @@ Public Property Let ProcessingTimeSeconds(ByVal value As Long)
     pProcessingTimeSeconds = value
 End Property
 
+Public Property Get LeadtimeSeconds() As Long
+    LeadtimeSeconds = pLeadtimeSeconds
+End Property
+
+Public Property Let LeadtimeSeconds(ByVal value As Long)
+    pLeadtimeSeconds = value
+End Property
+
 ' Initialize method
-Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String, Optional ByVal ProcessingTimeSeconds As Long = 0)
+Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String, Optional ByVal ProcessingTimeSeconds As Long = 0, Optional ByVal LeadtimeSeconds As Long = 0)
     Me.ProductId = ProductId
     Me.ResourceId = ResourceId
     Me.ProcessingTimeSeconds = ProcessingTimeSeconds
+    Me.LeadtimeSeconds = LeadtimeSeconds
 End Sub

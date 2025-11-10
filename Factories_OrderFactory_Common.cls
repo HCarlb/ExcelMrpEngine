@@ -38,7 +38,7 @@ Public Function CreateOrders(ByVal Product As Models_ProductEntity, DueTime As D
         m_order.Initialize Product.Id, LotSize, m_NetQuantity, DueTime, GetElementType(Product), OrderStatus_Planned, "no_wc"
         Set m_order.Product = Product
         m_order.PlannedEndTime = CalculateOffsetTime(Product.SafetyTimeOffsetSeconds, DueTime)
-        m_order.PlannedStartTime = CalculateOffsetTime(Product.LeadtimeSeconds, m_order.PlannedEndTime)
+        m_order.PlannedStartTime = CalculateOffsetTime(Product.ProcurementLeadtimeSeconds, m_order.PlannedEndTime)
         outOrders.Add m_order
         m_TotalNetQuantity = m_TotalNetQuantity + m_order.NetQuantity
     Next i
