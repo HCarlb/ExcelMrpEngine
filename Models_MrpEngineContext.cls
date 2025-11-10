@@ -21,7 +21,8 @@ Private pDemands As Object
 Private pOrders As Object
 Private pMrpEvents As Object
 Private pCapacityDemands As Object
-
+Private pCalendars as Object 
+ 
 ' Private fields - Mrp Info
 Private pMrpExecutionTime As Date
 
@@ -36,6 +37,7 @@ Private Sub Class_Initialize()
     Set pOrders = CreateObject("Scripting.Dictionary")
     Set pCapacityDemands = CreateObject("Scripting.Dictionary")
     Set pMrpEvents = CreateObject("Scripting.Dictionary")
+    Set pCalendars = CreateObject("Scripting.Dictionary")
 
 End Sub
 
@@ -129,6 +131,14 @@ Public Property Let MrpExecutionTime(ByVal value As Date)
     pMrpExecutionTime = value
 End Property
 
+' Calendars Property
+Public Property Get Calendars() As Object
+    Set Calendars = pCalendars
+End Property
+
+Public Property Set Calendars(ByVal value As Object)
+    Set pCalendars = value
+End Property
 
 Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object, Demands As Object, Orders As Object, Routings As Object, Optional MrpEvents As Object)
     

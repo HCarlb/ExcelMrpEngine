@@ -15,6 +15,7 @@ Public Function Load(wb As Workbook) As Models_MrpEngineContext
     
     Dim ctx As New Models_MrpEngineContext
     
+    Set ctx.Calendars = LoadCalendarsFromTable(wb.Sheets(SHT_CALENDARS), TBL_CALENDARS)
     Set ctx.Products = LoadProductsFromTable(wb.Sheets(SHT_PRODUCTS), TBL_PRODUCTS)
     Set ctx.Boms = LoadBillOfMaterialsFromTable(wb.Sheets(SHT_BOM), TBL_BOM)
     Set ctx.Inventories = LoadInventoryFromTable(wb.Sheets(SHT_BOH), TBL_BOH)
@@ -25,6 +26,42 @@ Public Function Load(wb As Workbook) As Models_MrpEngineContext
 
     Logger.LogDebug "Load of Mrp Context is Completed", "Services_MrpContextLoader.Load"
 
+End Function
+
+Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As Object
+    
+    Logger.LogInfo "Loading Mrp Context Calendars ", "Services_MrpContextLoader.LoadCalendarsFromTable"
+    
+    Dim tbl As ListObject
+    Dim row As ListRow
+    dim wc as String
+    Dim m_start as Date
+    Dim m_end as Date
+
+    Dim dict As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+     
+    ' Get the table
+    Set tbl = ws.ListObjects(tableName)
+    
+    ' Loop through each row in the table
+    For Each row In tbl.ListRows
+
+        ' Map columns to properties
+        wc = GetStringValue(row, tbl, COL_WORKCENTER_ID)
+        m_start = GetDateValue(row, tbl, COL_START_TIME)
+        m_end = GetDateValue(row, tbl, COL_END_TIME)
+
+        ' Check if worcenter already exists in dictionary
+        If Not dict.Exists(wc) Then
+            dict.Add wc, New Models_ProductionCalendar
+        End If
+        dict(wc).AddTimeSlot m_start, m_end
+        
+    Next row
+    
+    Set LoadCalendarsFromTable = dict
+    
 End Function
 
 Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As Object
