@@ -34,7 +34,7 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
     
     Dim tbl As ListObject
     Dim row As ListRow
-    dim wc as String
+    dim resid as String
     Dim m_start as Date
     Dim m_end as Date
 
@@ -48,7 +48,7 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
     For Each row In tbl.ListRows
 
         ' Map columns to properties
-        wc = GetStringValue(row, tbl, COL_WORKCENTER_ID)
+        resid = GetStringValue(row, tbl, COL_RESOURCE_ID)
         m_start = GetDateValue(row, tbl, COL_START_TIME)
         m_end = GetDateValue(row, tbl, COL_END_TIME)
 
@@ -56,7 +56,7 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
         If Not dict.Exists(wc) Then
             dict.Add wc, New Models_ProductionCalendar
         End If
-        dict(wc).AddTimeSlot m_start, m_end
+        dict(resid).AddTimeSlot m_start, m_end
         
     Next row
     
