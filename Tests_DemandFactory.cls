@@ -35,7 +35,7 @@ Public Sub DemandFactory_GenerateDemand_OneComponentDemand_Test(Optional dummy A
     Dim Orders As New Collection
     Dim order1 As New Models_OrderEntity
     order1.Initialize "P1", 100, 100, #1/1/3000#, ElementType_PlannedOrder, OrderStatus_Ongoing ' Intentionally large date as duetime
-    order1.PlannedStartTime = #1/1/2025#        ' This date is what should trigger demand of components
+    order1.StartTimeFirstPiece = #1/1/2025#        ' This date is what should trigger demand of components
     Set order1.BomItems = New Collection
     order1.BomItems.Add bFactory.CreateBomItem("P2", 5, #1/1/2000#, #1/1/3000#)    ' This will generate component demand * 5
     order1.BomItems.Add bFactory.CreateBomItem("P3", 1, #1/2/2025#, #1/1/3000#)    ' This will not generate any component demand as it is outside of valitidy time

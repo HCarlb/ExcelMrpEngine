@@ -32,7 +32,7 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
             GoTo NextOrder
         End If
         
-        plannedTime = order.PlannedStartTime
+        plannedTime = order.StartTimeFirstPiece
         
         For Each bomItem In order.BomItems
             ' Validate time window

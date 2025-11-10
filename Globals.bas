@@ -9,7 +9,7 @@ Public Const DEFAULT_MAXDATE As Date = #1/1/2999#
 ' Logging
 Public Logger As ILogger
 Public Const LOGGER_TIME_FORMAT = "HH:MM:ss"
-Public Const LOGGER_LOGLEVEL = LogLevel.DebugLevel
+Public Const LOGGER_LOGLEVEL = LogLevel.InfoLevel
 
 ' MRP Policies
 Public Const MRP_LOWLEVELCODE_MAX_ITERATIONS = 1000
@@ -60,13 +60,14 @@ Public Const COL_PROCESSING_TIME_SECONDS As String = "ProcessingTimeSeconds"
 Public Const COL_QUANTITY As String = "Quantity"
 Public Const COL_GROSS_QUANTITY As String = "GrossQuantity"
 Public Const COL_NET_QUANTITY As String = "NetQuantity"
-'Public Const COL_EXPECTED_QUANTITY As String = "ExpectedQuantity"
 Public Const COL_DUE_TIME As String = "DueTime"
 Public Const COL_ORIGINAL_DEMAND_TYPE As String = "OriginalElementType"
 Public Const COL_ORDER_STATUS As String = "OrderStatus"
 Public Const COL_ORDER_ID As String = "OrderId"
 Public Const COL_PLANNED_START_TIME As String = "PlannedStartTime"
 Public Const COL_PLANNED_END_TIME As String = "PlannedEndTime"
+Public Const COL_LAST_PLANNED_START_TIME As String = "LastPlannedStartTime"
+Public Const COL_LAST_PLANNED_END_TIME As String = "LastPlannedEndTime"
 Public Const COL_ELEMENT_TYPE As String = "ElementType"
 Public Const COL_COMPONENT_ID As String = "ComponentId"
 Public Const COL_COMPONENT_TYPE As String = "ComponentType"

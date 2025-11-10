@@ -274,8 +274,10 @@ Private Function LoadOrdersFromTable(ws As Worksheet, tableName As String) As Ob
             order.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
             order.GrossQuantity = GetDoubleValue(row, tbl, COL_GROSS_QUANTITY, 0)
             order.NetQuantity = GetDoubleValue(row, tbl, COL_NET_QUANTITY, 0)
-            order.PlannedStartTime = GetDateValue(row, tbl, COL_PLANNED_START_TIME)
-            order.PlannedEndTime = GetDateValue(row, tbl, COL_PLANNED_END_TIME)
+            order.StartTimeFirstPiece = GetDateValue(row, tbl, COL_PLANNED_START_TIME)
+            order.EndTimeFirstPiece = GetDateValue(row, tbl, COL_PLANNED_END_TIME)
+            order.StartTimeLastPiece = GetDateValue(row, tbl, COL_LAST_PLANNED_START_TIME)
+            order.EndTimeLastPiece = GetDateValue(row, tbl, COL_LAST_PLANNED_END_TIME)
             order.DueTime = GetDateValue(row, tbl, COL_DUE_TIME)
             
             sElementType = GetStringValue(row, tbl, COL_ELEMENT_TYPE)

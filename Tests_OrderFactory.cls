@@ -51,8 +51,8 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LSafetyTimeAndLeadTime_Test(O
     Dim order1 As Models_OrderEntity
     Set order1 = ctx.Orders("P1")(1)
     AssertTrue order1.GrossQuantity = 100
-    AssertTrue order1.PlannedEndTime = #1/10/2025 11:00:00 AM#
-    AssertTrue order1.PlannedStartTime = #1/10/2025 9:00:00 AM#
+    AssertTrue order1.EndTimeFirstPiece = #1/10/2025 11:00:00 AM#
+    AssertTrue order1.StartTimeFirstPiece = #1/10/2025 9:00:00 AM#
     
     Logger.LogPass TEST_SCRIPT
 Exit Sub
@@ -151,8 +151,8 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeFOQ_Test(Optional dummy As Inte
     Dim order1 As Models_OrderEntity
     Set order1 = ctx.Orders("P1")(1)
     AssertTrue order1.ProductId = "P1"
-    AssertTrue order1.PlannedStartTime = #1/10/2025 12:00:00 PM#
-    AssertTrue order1.PlannedEndTime = #1/10/2025 12:00:00 PM#
+    AssertTrue order1.StartTimeFirstPiece = #1/10/2025 12:00:00 PM#
+    AssertTrue order1.EndTimeFirstPiece = #1/10/2025 12:00:00 PM#
     AssertTrue order1.DueTime = #1/10/2025 12:00:00 PM#
     AssertTrue order1.GrossQuantity = 75
     AssertTrue order1.NetQuantity = 75
@@ -160,8 +160,8 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeFOQ_Test(Optional dummy As Inte
     Dim order2 As Models_OrderEntity
     Set order2 = ctx.Orders("P1")(2)
     AssertTrue order2.ProductId = "P1"
-    AssertTrue order2.PlannedStartTime = #1/10/2025 12:00:00 PM#
-    AssertTrue order2.PlannedEndTime = #1/10/2025 12:00:00 PM#
+    AssertTrue order2.StartTimeFirstPiece = #1/10/2025 12:00:00 PM#
+    AssertTrue order2.EndTimeFirstPiece = #1/10/2025 12:00:00 PM#
     AssertTrue order2.DueTime = #1/10/2025 12:00:00 PM#
     AssertTrue order2.GrossQuantity = 75
     AssertTrue order2.NetQuantity = 75
@@ -212,8 +212,8 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4L_Test(Optional dummy As Inte
     Dim order1 As Models_OrderEntity
     Set order1 = ctx.Orders("P1")(1)
     AssertTrue order1.ProductId = "P1"
-    AssertTrue order1.PlannedStartTime = #1/10/2025 12:00:00 PM#
-    AssertTrue order1.PlannedEndTime = #1/10/2025 12:00:00 PM#
+    AssertTrue order1.StartTimeFirstPiece = #1/10/2025 12:00:00 PM#
+    AssertTrue order1.EndTimeFirstPiece = #1/10/2025 12:00:00 PM#
     AssertTrue order1.DueTime = #1/10/2025 12:00:00 PM#
     AssertTrue order1.GrossQuantity = 100
     

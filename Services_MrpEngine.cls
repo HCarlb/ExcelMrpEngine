@@ -143,7 +143,7 @@ Public Sub CalculateProjectedStock(ByRef Product As Models_ProductEntity, ctx As
     ' 1. Collect orders and initialize stock with 0
     For Each m_order In ctx.Orders(Product.Id)
         Set mrpEvent = New Models_MrpEventEntity
-        mrpEvent.Initialize Product, m_order.ElementType, m_order.PlannedEndTime, m_order.NetQuantity, 0
+        mrpEvent.Initialize Product, m_order.ElementType, m_order.EndTimeFirstPiece, m_order.NetQuantity, 0
         MrpEvents.Add mrpEvent
     Next m_order
     
@@ -502,20 +502,20 @@ Private Sub ScheduleOrderWithoutRouting(ByRef order As Models_OrderEntity, ByRef
     
     ' For BUY items: no routing means no processing time
     ' DueTime = when it should be in stock
-    ' PlannedEndTime = when it arrives (DueTime - SafetyTime)
-    ' PlannedStartTime = when procurement starts (PlannedEndTime - ProcurementLeadTime)
+    ' EndTimeFirstPiece = when it arrives (DueTime - SafetyTime)
+    ' StartTimeFirstPiece = when procurement starts (EndTimeFirstPiece - ProcurementLeadTime)
     
     order.ResourceId = ""
-    order.PlannedEndTime = DateAdd("s", -Product.SafetyTimeOffsetSeconds, order.DueTime)
-    order.PlannedStartTime = DateAdd("s", -Product.ProcurementLeadtimeSeconds, order.PlannedEndTime)
+    order.EndTimeFirstPiece = DateAdd("s", -Product.SafetyTimeOffsetSeconds, order.DueTime)
+    order.StartTimeFirstPiece = DateAdd("s", -Product.ProcurementLeadtimeSeconds, order.EndTimeFirstPiece)
     
     ' For BUY items, last piece times are same as first piece (no processing time)
-    order.LastPlannedStartTime = order.PlannedStartTime
-    order.LastPlannedEndTime = order.PlannedEndTime
+    order.StartTimeLastPiece = order.StartTimeFirstPiece
+    order.EndTimeLastPiece = order.EndTimeFirstPiece
     
     Logger.LogDebug "Order " & order.Id & " scheduled without routing (BUY item): " & _
-                   Format(order.PlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " → " & _
-                   Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & " → stock by " & _
+                   Format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → " & _
+                   Format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → stock by " & _
                    Format(order.DueTime, "yyyy-mm-dd hh:nn:ss"), METHOD_NAME
     
 End Sub
@@ -527,10 +527,10 @@ Private Sub ScheduleOrderWithRouting(ByRef order As Models_OrderEntity, ByRef Pr
     
     ' Backward scheduling with routing:
     ' DueTime = when order should be in stock (final deadline)
-    ' PlannedEndTime = when FIRST piece is planned to be completed (DueTime - SafetyTime)
-    ' LastPlannedEndTime = when LAST piece completes (PlannedEndTime + ProcessingTime for remaining pieces)
-    ' PlannedStartTime = when FIRST piece planned to be started (PlannedEndTime - LeadTime)
-    ' LastPlannedStartTime = when LAST piece starts (PlannedStartTime + ProcessingTime for remaining pieces)
+    ' EndTimeFirstPiece = when FIRST piece is planned to be completed (DueTime - SafetyTime)
+    ' EndTimeLastPiece = when LAST piece completes (EndTimeFirstPiece + ProcessingTime for remaining pieces)
+    ' StartTimeFirstPiece = when FIRST piece planned to be started (EndTimeFirstPiece - LeadTime)
+    ' StartTimeLastPiece = when LAST piece starts (StartTimeFirstPiece + ProcessingTime for remaining pieces)
     
     Dim processingTimeSeconds As Long
     Dim leadTimeSeconds As Long
@@ -582,17 +582,17 @@ Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal resour
         validDueTime = order.DueTime
     End If
     
-    ' Step 2: Calculate PlannedEndTime (first piece completion)
-    order.PlannedEndTime = SafeCalendarOffset(calendar, validDueTime, -safetyDays, -safetyTimeSeconds)
+    ' Step 2: Calculate EndTimeFirstPiece (first piece completion)
+    order.EndTimeFirstPiece = SafeCalendarOffset(calendar, validDueTime, -safetyDays, -safetyTimeSeconds)
     
-    ' Step 3: Calculate LastPlannedEndTime (last piece completion)
-    order.LastPlannedEndTime = SafeCalendarOffset(calendar, order.PlannedEndTime, processingDays, processingTimeSeconds)
+    ' Step 3: Calculate EndTimeLastPiece (last piece completion)
+    order.EndTimeLastPiece = SafeCalendarOffset(calendar, order.EndTimeFirstPiece, processingDays, processingTimeSeconds)
     
-    ' Step 4: Calculate PlannedStartTime (first piece start)
-    order.PlannedStartTime = SafeCalendarOffset(calendar, order.PlannedEndTime, -leadTimeDays, -leadTimeSeconds)
+    ' Step 4: Calculate StartTimeFirstPiece (first piece start)
+    order.StartTimeFirstPiece = SafeCalendarOffset(calendar, order.EndTimeFirstPiece, -leadTimeDays, -leadTimeSeconds)
     
-    ' Step 5: Calculate LastPlannedStartTime (last piece start)
-    order.LastPlannedStartTime = SafeCalendarOffset(calendar, order.PlannedStartTime, processingDays, processingTimeSeconds)
+    ' Step 5: Calculate StartTimeLastPiece (last piece start)
+    order.StartTimeLastPiece = SafeCalendarOffset(calendar, order.StartTimeFirstPiece, processingDays, processingTimeSeconds)
     
     On Error GoTo 0
     
@@ -615,17 +615,17 @@ Private Sub ScheduleWithSimpleCalculation(ByRef order As Models_OrderEntity, ByV
     
     Const METHOD_NAME As String = "Services_MrpEngine.ScheduleWithSimpleCalculation"
     
-    ' PlannedEndTime = DueTime - SafetyTime (when first piece completes)
-    order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
+    ' EndTimeFirstPiece = DueTime - SafetyTime (when first piece completes)
+    order.EndTimeFirstPiece = DateAdd("s", -safetyTimeSeconds, order.DueTime)
     
-    ' LastPlannedEndTime = PlannedEndTime + ProcessingTime (when last piece completes)
-    order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
+    ' EndTimeLastPiece = EndTimeFirstPiece + ProcessingTime (when last piece completes)
+    order.EndTimeLastPiece = DateAdd("s", processingTimeSeconds, order.EndTimeFirstPiece)
     
-    ' PlannedStartTime = PlannedEndTime - LeadTime (when first piece starts)
-    order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
+    ' StartTimeFirstPiece = EndTimeFirstPiece - LeadTime (when first piece starts)
+    order.StartTimeFirstPiece = DateAdd("s", -leadTimeSeconds, order.EndTimeFirstPiece)
     
-    ' LastPlannedStartTime = PlannedStartTime + ProcessingTime (when last piece starts)
-    order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
+    ' StartTimeLastPiece = StartTimeFirstPiece + ProcessingTime (when last piece starts)
+    order.StartTimeLastPiece = DateAdd("s", processingTimeSeconds, order.StartTimeFirstPiece)
     
     Logger.LogDebug "Order " & order.Id & " scheduled with simple calculation (no calendar)", METHOD_NAME
     
@@ -634,10 +634,10 @@ End Sub
 Private Sub LogSchedulingResult(ByRef order As Models_OrderEntity, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByVal methodName As String)
     ' Only build the detailed log string if debug logging is enabled
     Logger.LogDebug "Order " & order.Id & " scheduled: First piece " & _
-                   Format(order.PlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " to " & _
-                   Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
-                   ", Last piece " & Format(order.LastPlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " to " & _
-                   Format(order.LastPlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
+                   Format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                   Format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & _
+                   ", Last piece " & Format(order.StartTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                   Format(order.EndTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & _
                    " → stock by " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
                    " (Lead:" & leadTimeSeconds & "s + Processing:" & processingTimeSeconds & _
                    "s + Safety:" & safetyTimeSeconds & "s)", methodName

@@ -16,10 +16,10 @@ Private pResourceId As String
 Private pGrossQuantity As Double
 Private pNetQuantity As Double
 Private pDueTime As Date
-Private pPlannedStartTime As Date
-Private pPlannedEndTime As Date
-Private pLastPlannedStartTime As Date
-Private pLastPlannedEndTime As Date
+Private pStartTimeFirstPiece As Date
+Private pEndTimeFirstPiece As Date
+Private pStartTimeLastPiece As Date
+Private pEndTimeLastPiece As Date
 Private pElementType As ElementType
 Private pOrderStatus As OrderStatus
 
@@ -105,40 +105,40 @@ Public Property Let DueTime(ByVal value As Date)
     pDueTime = value
 End Property
 
-' PlannedStartTime Property
-Public Property Get PlannedStartTime() As Date
-    PlannedStartTime = pPlannedStartTime
+' StartTimeFirstPiece Property
+Public Property Get StartTimeFirstPiece() As Date
+    StartTimeFirstPiece = pStartTimeFirstPiece
 End Property
 
-Public Property Let PlannedStartTime(ByVal value As Date)
-    pPlannedStartTime = value
+Public Property Let StartTimeFirstPiece(ByVal value As Date)
+    pStartTimeFirstPiece = value
 End Property
 
-' PlannedEndTime Property
-Public Property Get PlannedEndTime() As Date
-    PlannedEndTime = pPlannedEndTime
+' EndTimeFirstPiece Property
+Public Property Get EndTimeFirstPiece() As Date
+    EndTimeFirstPiece = pEndTimeFirstPiece
 End Property
 
-Public Property Let PlannedEndTime(ByVal value As Date)
-    pPlannedEndTime = value
+Public Property Let EndTimeFirstPiece(ByVal value As Date)
+    pEndTimeFirstPiece = value
 End Property
 
-' LastPlannedStartTime Property
-Public Property Get LastPlannedStartTime() As Date
-    LastPlannedStartTime = pLastPlannedStartTime
+' StartTimeLastPiece Property
+Public Property Get StartTimeLastPiece() As Date
+    StartTimeLastPiece = pStartTimeLastPiece
 End Property
 
-Public Property Let LastPlannedStartTime(ByVal value As Date)
-    pLastPlannedStartTime = value
+Public Property Let StartTimeLastPiece(ByVal value As Date)
+    pStartTimeLastPiece = value
 End Property
 
-' LastPlannedEndTime Property
-Public Property Get LastPlannedEndTime() As Date
-    LastPlannedEndTime = pLastPlannedEndTime
+' EndTimeLastPiece Property
+Public Property Get EndTimeLastPiece() As Date
+    EndTimeLastPiece = pEndTimeLastPiece
 End Property
 
-Public Property Let LastPlannedEndTime(ByVal value As Date)
-    pLastPlannedEndTime = value
+Public Property Let EndTimeLastPiece(ByVal value As Date)
+    pEndTimeLastPiece = value
 End Property
 
 ' ElementType Property
@@ -173,10 +173,10 @@ Public Sub Initialize( _
     Me.GrossQuantity = GrossQuantity
     Me.NetQuantity = NetQuantity
     Me.DueTime = DueTime
-    Me.PlannedStartTime = DueTime
-    Me.PlannedEndTime = DueTime
-    Me.LastPlannedStartTime = DueTime
-    Me.LastPlannedEndTime = DueTime
+    Me.StartTimeFirstPiece = DueTime
+    Me.EndTimeFirstPiece = DueTime
+    Me.StartTimeLastPiece = DueTime
+    Me.EndTimeLastPiece = DueTime
     Me.ElementType = ElementType
     Me.OrderStatus = OrderStatus
     Me.ResourceId = ResourceId
@@ -193,10 +193,10 @@ Public Function Clone() As Models_OrderEntity
     d.GrossQuantity = Me.GrossQuantity
     d.NetQuantity = Me.NetQuantity
     d.DueTime = Me.DueTime
-    d.PlannedStartTime = Me.PlannedStartTime
-    d.PlannedEndTime = Me.PlannedEndTime
-    d.LastPlannedStartTime = Me.LastPlannedStartTime
-    d.LastPlannedEndTime = Me.LastPlannedEndTime
+    d.StartTimeFirstPiece = Me.StartTimeFirstPiece
+    d.EndTimeFirstPiece = Me.EndTimeFirstPiece
+    d.StartTimeLastPiece = Me.StartTimeLastPiece
+    d.EndTimeLastPiece = Me.EndTimeLastPiece
     d.ElementType = Me.ElementType
     d.OrderStatus = Me.OrderStatus
     d.ResourceId = Me.ResourceId
