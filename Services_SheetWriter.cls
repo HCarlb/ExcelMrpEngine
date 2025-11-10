@@ -129,20 +129,21 @@ Public Sub OrderWriter(ws As Worksheet, result As Models_MrpEngineResult)
     
     ' Create array to hold all data
     Dim outputArray() As Variant
-    ReDim outputArray(1 To totalRows + 1, 1 To 11) ' +1 for header row
+    ReDim outputArray(1 To totalRows + 1, 1 To 12) ' +1 for header row
     
     ' Set headers
     outputArray(1, 1) = "WorkcenterId"
-    outputArray(1, 2) = "ProductId"
-    outputArray(1, 3) = "ElementType"
-    outputArray(1, 4) = "OrderStatus"
-    outputArray(1, 5) = "GrossQuantity"
-    outputArray(1, 6) = "NetQuantity"
-    outputArray(1, 7) = "PlannedStartTime"
-    outputArray(1, 8) = "PlannedEndTime"
-    outputArray(1, 9) = "DueTime"
-    outputArray(1, 10) = "OrderId"
-    outputArray(1, 11) = "MrpExecutionTime"
+    outputArray(1, 2) = "ResourceId"
+    outputArray(1, 3) = "ProductId"
+    outputArray(1, 4) = "ElementType"
+    outputArray(1, 5) = "OrderStatus"
+    outputArray(1, 6) = "GrossQuantity"
+    outputArray(1, 7) = "NetQuantity"
+    outputArray(1, 8) = "PlannedStartTime"
+    outputArray(1, 9) = "PlannedEndTime"
+    outputArray(1, 10) = "DueTime"
+    outputArray(1, 11) = "OrderId"
+    outputArray(1, 12) = "MrpExecutionTime"
         
     ' Fill array with data
     row = 2
@@ -150,23 +151,24 @@ Public Sub OrderWriter(ws As Worksheet, result As Models_MrpEngineResult)
         Set ordCol = result.Context.Orders(key)
         For Each ord In ordCol
             outputArray(row, 1) = ord.WorkcenterId
-            outputArray(row, 2) = ord.ProductId
-            outputArray(row, 3) = ElementTypeToString(ord.ElementType)
-            outputArray(row, 4) = OrderStatusToString(ord.OrderStatus)
-            outputArray(row, 5) = ord.GrossQuantity
-            outputArray(row, 6) = ord.NetQuantity
-            outputArray(row, 7) = ord.PlannedStartTime
-            outputArray(row, 8) = ord.PlannedEndTime
-            outputArray(row, 9) = ord.DueTime
-            outputArray(row, 10) = ord.Id
-            outputArray(row, 11) = result.Context.MrpExecutionTime
+            outputArray(row, 2) = ord.ResourceId
+            outputArray(row, 3) = ord.ProductId
+            outputArray(row, 4) = ElementTypeToString(ord.ElementType)
+            outputArray(row, 5) = OrderStatusToString(ord.OrderStatus)
+            outputArray(row, 6) = ord.GrossQuantity
+            outputArray(row, 7) = ord.NetQuantity
+            outputArray(row, 8) = ord.PlannedStartTime
+            outputArray(row, 9) = ord.PlannedEndTime
+            outputArray(row, 10) = ord.DueTime
+            outputArray(row, 11) = ord.Id
+            outputArray(row, 12) = result.Context.MrpExecutionTime
             row = row + 1
         Next ord
     Next key
     
     ' Clear worksheet and write array all at once
     ws.Cells.ClearContents
-    ws.Range(ws.Cells(1, 1), ws.Cells(totalRows + 1, 11)).value = outputArray
+    ws.Range(ws.Cells(1, 1), ws.Cells(totalRows + 1, 12)).value = outputArray
 
 End Sub
 

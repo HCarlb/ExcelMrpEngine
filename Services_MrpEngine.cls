@@ -197,7 +197,7 @@ Public Sub HandleBuyProducts(ByRef Product As Models_ProductEntity, ctx As Model
     Dim ctxOrders As Collection 'of Order
     Set ctxOrders = ctx.Orders(Product.Id)
     
-    CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders
+    CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders, ctx
     
 End Sub
 
@@ -213,7 +213,7 @@ Public Sub HandleMakeProducts(ByRef Product As Models_ProductEntity, ctx As Mode
     Set ctxOrders = ctx.Orders(Product.Id)
     Set ctxBomHeader = ctx.Boms(Product.Id)
     
-    CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders
+    CreateOrdersForMakeAndBuyProducts Product, demandClones, ctxOrders, ctx
     
     ' Inject the Bill of Materials into each order
     ApplyBomItemsToOrders ctxBomHeader, ctxOrders
@@ -223,7 +223,7 @@ Public Sub HandleMakeProducts(ByRef Product As Models_ProductEntity, ctx As Mode
     
 End Sub
 
-Public Sub CreateOrdersForMakeAndBuyProducts(ByRef Product As Models_ProductEntity, ByRef Demands As Collection, ByRef outOrders As Collection)
+Public Sub CreateOrdersForMakeAndBuyProducts(ByRef Product As Models_ProductEntity, ByRef Demands As Collection, ByRef outOrders As Collection, ByRef ctx As Models_MrpEngineContext)
         
     Logger.LogDebug Product.Id & ": Generating orders...", "Services_MrpEngine.CreateOrdersForMakeAndBuyProducts"
     
@@ -231,12 +231,26 @@ Public Sub CreateOrdersForMakeAndBuyProducts(ByRef Product As Models_ProductEnti
     Dim orderFac As IOrderFactory
     Dim dem As Models_DemandEntity
     Dim cumulativeDemandQty As Double: cumulativeDemandQty = 0
+    Dim orderCountBefore As Long
+    Dim orderCountAfter As Long
+    Dim newOrder As Models_OrderEntity
+    Dim i As Long
     
     Set orderFac = Product.GetOrderFactory()
     
     For Each dem In Demands
         cumulativeDemandQty = cumulativeDemandQty + dem.Quantity
+        orderCountBefore = outOrders.Count
         orderFac.Create Product, dem.DueTime, outOrders, cumulativeDemandQty
+        orderCountAfter = outOrders.Count
+        
+        ' Assign resource to newly created orders
+        If orderCountAfter > orderCountBefore Then
+            For i = orderCountBefore + 1 To orderCountAfter
+                Set newOrder = outOrders(i)
+                AssignResourceToOrder newOrder, Product, ctx
+            Next i
+        End If
     Next dem
     
     If cumulativeDemandQty < 0 Then _
@@ -434,5 +448,35 @@ Private Sub SortOrdersAndDemands(ByRef Product As Models_ProductEntity, ByRef De
         Logger.LogDebug Product.Id & " Sorting " & Orders.Count & " orders.", METHOD_NAME
         SortCollectionByDueTime Orders
     End If
+    
+End Sub
+
+Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Product As Models_ProductEntity, ByRef ctx As Models_MrpEngineContext)
+    
+    Const METHOD_NAME = "Services_MrpEngine.AssignResourceToOrder"
+    
+    ' Check if routing exists for this product
+    If Not ctx.Routings.Exists(Product.Id) Then
+        Logger.LogDebug "Product " & Product.Id & " has no routing defined", METHOD_NAME
+        order.ResourceId = ""
+        Exit Sub
+    End If
+    
+    Dim routings As Collection
+    Set routings = ctx.Routings(Product.Id)
+    
+    ' Check if there are any routings in the collection
+    If routings.Count = 0 Then
+        Logger.LogWarn "No routing found for product " & Product.Id, METHOD_NAME
+        order.ResourceId = ""
+        Exit Sub
+    End If
+    
+    ' Use first routing (simple strategy)
+    Dim routing As Models_RoutingEntity
+    Set routing = routings(1)
+    order.ResourceId = routing.ResourceId
+    
+    Logger.LogDebug "Assigned resource '" & routing.ResourceId & "' to order " & order.Id & " for product " & Product.Id, METHOD_NAME
     
 End Sub
