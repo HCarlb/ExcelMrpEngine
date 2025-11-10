@@ -17,6 +17,8 @@ Public Function Load(wb As Workbook) As Models_MrpEngineContext
     
     Set ctx.Calendars = LoadCalendarsFromTable(wb.Sheets(SHT_CALENDARS), TBL_CALENDARS)
     Set ctx.Products = LoadProductsFromTable(wb.Sheets(SHT_PRODUCTS), TBL_PRODUCTS)
+    Set ctx.Resources = LoadResourcesFromTable(wb.Sheets(SHT_RESOURCES), TBL_RESOURCES)
+    Set ctx.Routings = LoadRoutingsFromTable(wb.Sheets(SHT_ROUTING), TBL_ROUTING)
     Set ctx.Boms = LoadBillOfMaterialsFromTable(wb.Sheets(SHT_BOM), TBL_BOM)
     Set ctx.Inventories = LoadInventoryFromTable(wb.Sheets(SHT_BOH), TBL_BOH)
     Set ctx.Demands = LoadDemandsFromTable(wb.Sheets(SHT_INDEP_DEMANDS), TBL_INDEP_DEMANDS)
@@ -53,8 +55,8 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
         m_end = GetDateValue(row, tbl, COL_END_TIME)
 
         ' Check if worcenter already exists in dictionary
-        If Not dict.Exists(wc) Then
-            dict.Add wc, New Models_ProductionCalendar
+        If Not dict.Exists(resid) Then
+            dict.Add resid, New Models_ProductionCalendar
         End If
         dict(resid).AddTimeSlot m_start, m_end
         
@@ -115,6 +117,69 @@ Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As 
     Next row
     
     Set LoadProductsFromTable = dict
+    
+End Function
+
+Private Function LoadResourcesFromTable(ws As Worksheet, tableName As String) As Object
+
+    Logger.LogInfo "Loading Mrp Context Resources ", "Services_MrpContextLoader.LoadResourcesFromTable"
+
+    Dim tbl As ListObject
+    Dim row As ListRow
+    Dim resource As Models_ResourceEntity
+    
+    Dim dict As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+    
+    ' Get the table
+    Set tbl = ws.ListObjects(tableName)
+    
+    ' Loop through each row in the table
+    For Each row In tbl.ListRows
+        Set resource = New Models_ResourceEntity
+        
+        ' Map columns to properties
+        resource.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
+        resource.Description = GetStringValue(row, tbl, COL_DESCRIPTION)
+        
+        dict.Add resource.ResourceId, resource
+    Next row
+    
+    Set LoadResourcesFromTable = dict
+    
+End Function
+
+Private Function LoadRoutingsFromTable(ws As Worksheet, tableName As String) As Object
+
+    Logger.LogInfo "Loading Mrp Context Routings ", "Services_MrpContextLoader.LoadRoutingsFromTable"
+
+    Dim tbl As ListObject
+    Dim row As ListRow
+    Dim routing As Models_RoutingEntity
+    
+    Dim dict As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+    
+    ' Get the table
+    Set tbl = ws.ListObjects(tableName)
+    
+    ' Loop through each row in the table
+    For Each row In tbl.ListRows
+        Set routing = New Models_RoutingEntity
+        
+        ' Map columns to properties
+        routing.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
+        routing.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
+        
+        ' Check if ProductId already exists in dictionary
+        If Not dict.Exists(routing.ProductId) Then
+            dict.Add routing.ProductId, New Collection
+        End If
+        dict(routing.ProductId).Add routing
+        
+    Next row
+    
+    Set LoadRoutingsFromTable = dict
     
 End Function
 
