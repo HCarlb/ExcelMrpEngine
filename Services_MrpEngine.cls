@@ -525,10 +525,10 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     
     ' Backward scheduling with calendar consideration
     ' DueTime = when order should be in stock (final deadline)
-    ' PlannedEndTime = when FIRST piece completes (DueTime - SafetyTime - ProcessingTime for remaining pieces)
-    ' PlannedStartTime = when FIRST piece starts (PlannedEndTime - LeadTime)
-    ' LastPlannedEndTime = when LAST piece completes (DueTime - SafetyTime)
-    ' LastPlannedStartTime = when LAST piece starts (LastPlannedEndTime - LeadTime)
+    ' PlannedEndTime = when FIRST piece is planned to be completed (DueTime - SafetyTime)
+    ' LastPlannedEndTime = when LAST piece completes (PlannedEndTime + ProcessingTime for remaining pieces)
+    ' PlannedStartTime = when FIRST piece planned to be started (PlannedEndTime - LeadTime)
+    ' LastPlannedStartTime = when LAST piece starts (PlannedStartTime + ProcessingTime for remaining pieces)
     
     If ctx.Calendars.Exists(routing.ResourceId) Then
         Dim calendar As Models_ProductionCalendar
@@ -547,64 +547,64 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
             validDueTime = order.DueTime
         End If
         
-        ' Calculate when last piece must complete (before safety time buffer)
+        ' Calculate when first piece must complete (before safety time buffer)
         Dim safetyDays As Double
         safetyDays = safetyTimeSeconds / 86400#
-        order.LastPlannedEndTime = calendar.GetOffsettedTime(validDueTime, -safetyDays)
+        order.PlannedEndTime = calendar.GetOffsettedTime(validDueTime, -safetyDays)
         
         If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate LastPlannedEndTime with safety offset: " & Err.Description & _
+            Logger.LogWarn "Could not calculate PlannedEndTime with safety offset: " & Err.Description & _
                           ". Using simple calculation.", METHOD_NAME
             Err.Clear
-            order.LastPlannedEndTime = DateAdd("s", -safetyTimeSeconds, validDueTime)
+            order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, validDueTime)
         Else
-            Logger.LogDebug "Order " & order.Id & " last piece must complete by " & _
-                           Format(order.LastPlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
+            Logger.LogDebug "Order " & order.Id & " first piece must complete by " & _
+                           Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
                            " (safety buffer before DueTime: " & safetyTimeSeconds & "s)", METHOD_NAME
         End If
         
-        ' Calculate when last piece starts (backwards from last piece end by lead time)
-        order.LastPlannedStartTime = calendar.GetOffsettedTime(order.LastPlannedEndTime, -productionDays)
+        ' Calculate when last piece ends (first piece end + processing time for all pieces)
+        order.LastPlannedEndTime = calendar.GetOffsettedTime(order.PlannedEndTime, processingDays)
         
         If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate LastPlannedStartTime: " & Err.Description & _
+            Logger.LogWarn "Could not calculate LastPlannedEndTime: " & Err.Description & _
                           ". Using simple calculation.", METHOD_NAME
             Err.Clear
-            order.LastPlannedStartTime = DateAdd("s", -leadTimeSeconds, order.LastPlannedEndTime)
-        End If
-        
-        ' Calculate when first piece ends (last piece end - processing time for all pieces)
-        order.PlannedEndTime = calendar.GetOffsettedTime(order.LastPlannedEndTime, -processingDays)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate PlannedEndTime: " & Err.Description & _
-                          ". Using simple calculation.", METHOD_NAME
-            Err.Clear
-            order.PlannedEndTime = DateAdd("s", -processingTimeSeconds, order.LastPlannedEndTime)
+            order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
         End If
         
         ' Calculate when first piece starts (backwards from first piece end by lead time)
         order.PlannedStartTime = calendar.GetOffsettedTime(order.PlannedEndTime, -productionDays)
         
         If Err.Number <> 0 Then
+            Logger.LogWarn "Could not calculate PlannedStartTime: " & Err.Description & _
+                          ". Using simple calculation.", METHOD_NAME
+            Err.Clear
+            order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
+        End If
+        
+        ' Calculate when last piece starts (first piece start + processing time for all pieces)
+        order.LastPlannedStartTime = calendar.GetOffsettedTime(order.PlannedStartTime, processingDays)
+        
+        If Err.Number <> 0 Then
             Logger.LogWarn "Calendar calculation failed for resource '" & routing.ResourceId & _
                           "': " & Err.Description & ". Falling back to simple calculation.", METHOD_NAME
             Err.Clear
-            order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
+            order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
         Else
             Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & routing.ResourceId & "'", METHOD_NAME
         End If
         On Error GoTo 0
     Else
         ' No calendar for this resource, use simple calculation
-        ' LastPlannedEndTime = DueTime - SafetyTime (when last piece completes)
-        order.LastPlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
-        ' LastPlannedStartTime = LastPlannedEndTime - LeadTime (when last piece starts)
-        order.LastPlannedStartTime = DateAdd("s", -leadTimeSeconds, order.LastPlannedEndTime)
-        ' PlannedEndTime = LastPlannedEndTime - ProcessingTime (when first piece completes)
-        order.PlannedEndTime = DateAdd("s", -processingTimeSeconds, order.LastPlannedEndTime)
+        ' PlannedEndTime = DueTime - SafetyTime (when first piece completes)
+        order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
+        ' LastPlannedEndTime = PlannedEndTime + ProcessingTime (when last piece completes)
+        order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
         ' PlannedStartTime = PlannedEndTime - LeadTime (when first piece starts)
         order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
+        ' LastPlannedStartTime = PlannedStartTime + ProcessingTime (when last piece starts)
+        order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
         Logger.LogDebug "No calendar for resource '" & routing.ResourceId & "', using simple calculation", METHOD_NAME
     End If
     
