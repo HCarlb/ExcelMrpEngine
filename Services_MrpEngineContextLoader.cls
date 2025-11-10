@@ -170,6 +170,7 @@ Private Function LoadRoutingsFromTable(ws As Worksheet, tableName As String) As 
         ' Map columns to properties
         routing.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
         routing.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
+        routing.ProcessingTimeSeconds = GetLongValue(row, tbl, COL_PROCESSING_TIME_SECONDS, 0)
         
         ' Check if ProductId already exists in dictionary
         If Not dict.Exists(routing.ProductId) Then

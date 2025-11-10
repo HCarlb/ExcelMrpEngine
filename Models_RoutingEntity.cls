@@ -13,6 +13,7 @@ Option Explicit
 ' Private fields
 Private pProductId As String
 Private pResourceId As String
+Private pProcessingTimeSeconds As Long
 
 ' Properties
 Public Property Get ProductId() As String
@@ -31,9 +32,17 @@ Public Property Let ResourceId(ByVal value As String)
     pResourceId = value
 End Property
 
+Public Property Get ProcessingTimeSeconds() As Long
+    ProcessingTimeSeconds = pProcessingTimeSeconds
+End Property
+
+Public Property Let ProcessingTimeSeconds(ByVal value As Long)
+    pProcessingTimeSeconds = value
+End Property
+
 ' Initialize method
-Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String)
+Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String, Optional ByVal ProcessingTimeSeconds As Long = 0)
     Me.ProductId = ProductId
     Me.ResourceId = ResourceId
+    Me.ProcessingTimeSeconds = ProcessingTimeSeconds
 End Sub
-
