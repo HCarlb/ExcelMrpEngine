@@ -129,7 +129,7 @@ Public Sub OrderWriter(ws As Worksheet, result As Models_MrpEngineResult)
     
     ' Create array to hold all data
     Dim outputArray() As Variant
-    ReDim outputArray(1 To totalRows + 1, 1 To 11) ' +1 for header row
+    ReDim outputArray(1 To totalRows + 1, 1 To 13) ' +1 for header row
     
     ' Set headers
     outputArray(1, 1) = "ResourceId"
@@ -138,11 +138,13 @@ Public Sub OrderWriter(ws As Worksheet, result As Models_MrpEngineResult)
     outputArray(1, 4) = "OrderStatus"
     outputArray(1, 5) = "GrossQuantity"
     outputArray(1, 6) = "NetQuantity"
-    outputArray(1, 7) = "PlannedStartTime"
-    outputArray(1, 8) = "PlannedEndTime"
-    outputArray(1, 9) = "DueTime"
-    outputArray(1, 10) = "OrderId"
-    outputArray(1, 11) = "MrpExecutionTime"
+    outputArray(1, 7) = "LastPlannedStartTime"
+    outputArray(1, 8) = "PlannedStartTime"
+    outputArray(1, 9) = "LastPlannedEndTime"
+    outputArray(1, 10) = "PlannedEndTime"
+    outputArray(1, 11) = "DueTime"
+    outputArray(1, 12) = "OrderId"
+    outputArray(1, 13) = "MrpExecutionTime"
         
     ' Fill array with data
     row = 2
@@ -155,18 +157,20 @@ Public Sub OrderWriter(ws As Worksheet, result As Models_MrpEngineResult)
             outputArray(row, 4) = OrderStatusToString(ord.OrderStatus)
             outputArray(row, 5) = ord.GrossQuantity
             outputArray(row, 6) = ord.NetQuantity
-            outputArray(row, 7) = ord.PlannedStartTime
-            outputArray(row, 8) = ord.PlannedEndTime
-            outputArray(row, 9) = ord.DueTime
-            outputArray(row, 10) = ord.Id
-            outputArray(row, 11) = result.Context.MrpExecutionTime
+            outputArray(row, 7) = ord.LastPlannedStartTime
+            outputArray(row, 8) = ord.PlannedStartTime
+            outputArray(row, 9) = ord.LastPlannedEndTime
+            outputArray(row, 10) = ord.PlannedEndTime
+            outputArray(row, 11) = ord.DueTime
+            outputArray(row, 12) = ord.Id
+            outputArray(row, 13) = result.Context.MrpExecutionTime
             row = row + 1
         Next ord
     Next key
     
     ' Clear worksheet and write array all at once
     ws.Cells.ClearContents
-    ws.Range(ws.Cells(1, 1), ws.Cells(totalRows + 1, 11)).value = outputArray
+    ws.Range(ws.Cells(1, 1), ws.Cells(totalRows + 1, 13)).value = outputArray
 
 End Sub
 

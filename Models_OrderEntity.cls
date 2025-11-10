@@ -18,6 +18,8 @@ Private pNetQuantity As Double
 Private pDueTime As Date
 Private pPlannedStartTime As Date
 Private pPlannedEndTime As Date
+Private pLastPlannedStartTime As Date
+Private pLastPlannedEndTime As Date
 Private pElementType As ElementType
 Private pOrderStatus As OrderStatus
 
@@ -121,6 +123,24 @@ Public Property Let PlannedEndTime(ByVal value As Date)
     pPlannedEndTime = value
 End Property
 
+' LastPlannedStartTime Property
+Public Property Get LastPlannedStartTime() As Date
+    LastPlannedStartTime = pLastPlannedStartTime
+End Property
+
+Public Property Let LastPlannedStartTime(ByVal value As Date)
+    pLastPlannedStartTime = value
+End Property
+
+' LastPlannedEndTime Property
+Public Property Get LastPlannedEndTime() As Date
+    LastPlannedEndTime = pLastPlannedEndTime
+End Property
+
+Public Property Let LastPlannedEndTime(ByVal value As Date)
+    pLastPlannedEndTime = value
+End Property
+
 ' ElementType Property
 Public Property Get ElementType() As ElementType
     ElementType = pElementType
@@ -155,6 +175,8 @@ Public Sub Initialize( _
     Me.DueTime = DueTime
     Me.PlannedStartTime = DueTime
     Me.PlannedEndTime = DueTime
+    Me.LastPlannedStartTime = DueTime
+    Me.LastPlannedEndTime = DueTime
     Me.ElementType = ElementType
     Me.OrderStatus = OrderStatus
     Me.ResourceId = ResourceId
@@ -173,6 +195,8 @@ Public Function Clone() As Models_OrderEntity
     d.DueTime = Me.DueTime
     d.PlannedStartTime = Me.PlannedStartTime
     d.PlannedEndTime = Me.PlannedEndTime
+    d.LastPlannedStartTime = Me.LastPlannedStartTime
+    d.LastPlannedEndTime = Me.LastPlannedEndTime
     d.ElementType = Me.ElementType
     d.OrderStatus = Me.OrderStatus
     d.ResourceId = Me.ResourceId
