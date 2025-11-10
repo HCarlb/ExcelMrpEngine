@@ -453,27 +453,32 @@ End Sub
 
 Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Product As Models_ProductEntity, ByRef ctx As Models_MrpEngineContext)
     
-    Const METHOD_NAME = "Services_MrpEngine.AssignResourceToOrder"
-    Dim safetyTimeSeconds As Long    
+    Const METHOD_NAME As String = "Services_MrpEngine.AssignResourceToOrder"
+    
+    ' Try to get routing for the product
+    Dim routing As Models_RoutingEntity
+    Set routing = GetRoutingForProduct(Product, ctx)
+    
+    ' If no routing, schedule as BUY item (no processing time)
+    If routing Is Nothing Then
+        ScheduleOrderWithoutRouting order, Product
+        Exit Sub
+    End If
+    
+    ' Schedule order with routing (MAKE item with processing time)
+    ScheduleOrderWithRouting order, Product, routing, ctx
+    
+End Sub
 
+Private Function GetRoutingForProduct(ByRef Product As Models_ProductEntity, ByRef ctx As Models_MrpEngineContext) As Models_RoutingEntity
+    
+    Const METHOD_NAME As String = "Services_MrpEngine.GetRoutingForProduct"
+    
     ' Check if routing exists for this product
     If Not ctx.Routings.Exists(Product.Id) Then
-        Logger.LogDebug "Product " & Product.Id & " has no routing defined, using product procurement lead time", METHOD_NAME
-        order.ResourceId = ""
-        ' Use product procurement lead time + safety time when no routing exists (for BUY items)
-
-        Dim productTimeSeconds As Long
-        productTimeSeconds = Product.ProcurementLeadtimeSeconds
-        safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
-        ' For BUY items: DueTime is when it should be in stock
-        ' PlannedEndTime is when it arrives (DueTime - SafetyTime)
-        ' PlannedStartTime is when procurement starts (PlannedEndTime - ProcurementLeadTime)
-        order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
-        order.PlannedStartTime = DateAdd("s", -productTimeSeconds, order.PlannedEndTime)
-        ' For BUY items, last piece times are same as first piece (no processing time)
-        order.LastPlannedStartTime = order.PlannedStartTime
-        order.LastPlannedEndTime = order.PlannedEndTime
-        Exit Sub
+        Logger.LogDebug Product.Id & " has no routing defined", METHOD_NAME
+        Set GetRoutingForProduct = Nothing
+        Exit Function
     End If
     
     Dim routings As Collection
@@ -482,132 +487,152 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
     ' Check if there are any routings in the collection
     If routings.Count = 0 Then
         Logger.LogWarn "No routing found for product " & Product.Id, METHOD_NAME
-        order.ResourceId = ""
-        ' Fall back to product procurement lead time
-        Dim fallbackSafetySeconds As Long
-        fallbackSafetySeconds = Product.SafetyTimeOffsetSeconds
-        order.PlannedEndTime = DateAdd("s", -fallbackSafetySeconds, order.DueTime)
-        order.PlannedStartTime = DateAdd("s", -Product.ProcurementLeadtimeSeconds, order.PlannedEndTime)
-        ' No routing = no processing time, so last piece times are same as first piece
-        order.LastPlannedStartTime = order.PlannedStartTime
-        order.LastPlannedEndTime = order.PlannedEndTime
-        Exit Sub
+        Set GetRoutingForProduct = Nothing
+        Exit Function
     End If
     
     ' Use first routing (simple strategy)
-    Dim routing As Models_RoutingEntity
-    Set routing = routings(1)
-    order.ResourceId = routing.ResourceId
+    Set GetRoutingForProduct = routings(1)
     
-    ' Calculate total time needed (backward scheduling from DueTime)
-    Dim processingTimeSeconds As Long
-    Dim leadTimeSeconds As Long
-    Dim totalTimeSeconds As Long
+End Function
+
+Private Sub ScheduleOrderWithoutRouting(ByRef order As Models_OrderEntity, ByRef Product As Models_ProductEntity)
     
-    ' Processing time for the quantity (time per piece * quantity)
-    processingTimeSeconds = routing.ProcessingTimeSeconds * order.NetQuantity
-    ' Lead time now comes from routing (resource-specific)
-    leadTimeSeconds = routing.LeadtimeSeconds
-    ' Safety time remains at product level (business policy)
-    safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
+    Const METHOD_NAME As String = "Services_MrpEngine.ScheduleOrderWithoutRouting"
     
-    ' Total = Lead time + Safety buffer + Processing time
-    totalTimeSeconds = leadTimeSeconds + safetyTimeSeconds + processingTimeSeconds
+    ' For BUY items: no routing means no processing time
+    ' DueTime = when it should be in stock
+    ' PlannedEndTime = when it arrives (DueTime - SafetyTime)
+    ' PlannedStartTime = when procurement starts (PlannedEndTime - ProcurementLeadTime)
     
-    ' Convert seconds to days for VBA Date calculations (ProductionCalendar uses days)
-    Dim totalDays As Double
-    Dim productionDays As Double
-    Dim processingDays As Double
-    totalDays = totalTimeSeconds / 86400#  ' 86400 seconds in a day
+    order.ResourceId = ""
+    order.PlannedEndTime = DateAdd("s", -Product.SafetyTimeOffsetSeconds, order.DueTime)
+    order.PlannedStartTime = DateAdd("s", -Product.ProcurementLeadtimeSeconds, order.PlannedEndTime)
     
-    productionDays = (leadTimeSeconds) / 86400#
-    processingDays = processingTimeSeconds / 86400#
+    ' For BUY items, last piece times are same as first piece (no processing time)
+    order.LastPlannedStartTime = order.PlannedStartTime
+    order.LastPlannedEndTime = order.PlannedEndTime
     
-    ' Backward scheduling with calendar consideration
+    Logger.LogDebug "Order " & order.Id & " scheduled without routing (BUY item): " & _
+                   Format(order.PlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " → " & _
+                   Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & " → stock by " & _
+                   Format(order.DueTime, "yyyy-mm-dd hh:nn:ss"), METHOD_NAME
+    
+End Sub
+
+Private Sub ScheduleOrderWithRouting(ByRef order As Models_OrderEntity, ByRef Product As Models_ProductEntity, ByRef routing As Models_RoutingEntity, ByRef ctx As Models_MrpEngineContext)
+    
+    Const METHOD_NAME As String = "Services_MrpEngine.ScheduleOrderWithRouting"
+    Const SECONDS_PER_DAY As Double = 86400#
+    
+    ' Backward scheduling with routing:
     ' DueTime = when order should be in stock (final deadline)
     ' PlannedEndTime = when FIRST piece is planned to be completed (DueTime - SafetyTime)
     ' LastPlannedEndTime = when LAST piece completes (PlannedEndTime + ProcessingTime for remaining pieces)
     ' PlannedStartTime = when FIRST piece planned to be started (PlannedEndTime - LeadTime)
     ' LastPlannedStartTime = when LAST piece starts (PlannedStartTime + ProcessingTime for remaining pieces)
     
+    Dim processingTimeSeconds As Long
+    Dim leadTimeSeconds As Long
+    Dim safetyTimeSeconds As Long
+    
+    ' Calculate time components
+    processingTimeSeconds = routing.ProcessingTimeSeconds * order.NetQuantity
+    leadTimeSeconds = routing.LeadtimeSeconds
+    safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
+    
+    order.ResourceId = routing.ResourceId
+    
+    ' Check if calendar exists for this resource
     If ctx.Calendars.Exists(routing.ResourceId) Then
-        Dim calendar As Models_ProductionCalendar
-        Set calendar = ctx.Calendars(routing.ResourceId)
-        Dim validDueTime As Date
-        
-        On Error Resume Next
-        ' First, find when order should be in stock (validate DueTime against calendar)
-        validDueTime = calendar.GetValidSlotTime(order.DueTime)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Could not find valid slot for DueTime " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
-                          " on resource '" & routing.ResourceId & "': " & Err.Description & _
-                          ". Using DueTime as-is.", METHOD_NAME
-            Err.Clear
-            validDueTime = order.DueTime
-        End If
-        
-        ' Calculate when first piece must complete (before safety time buffer)
-        Dim safetyDays As Double
-        safetyDays = safetyTimeSeconds / 86400#
-        order.PlannedEndTime = calendar.GetOffsettedTime(validDueTime, -safetyDays)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate PlannedEndTime with safety offset: " & Err.Description & _
-                          ". Using simple calculation.", METHOD_NAME
-            Err.Clear
-            order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, validDueTime)
-        Else
-            Logger.LogDebug "Order " & order.Id & " first piece must complete by " & _
-                           Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
-                           " (safety buffer before DueTime: " & safetyTimeSeconds & "s)", METHOD_NAME
-        End If
-        
-        ' Calculate when last piece ends (first piece end + processing time for all pieces)
-        order.LastPlannedEndTime = calendar.GetOffsettedTime(order.PlannedEndTime, processingDays)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate LastPlannedEndTime: " & Err.Description & _
-                          ". Using simple calculation.", METHOD_NAME
-            Err.Clear
-            order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
-        End If
-        
-        ' Calculate when first piece starts (backwards from first piece end by lead time)
-        order.PlannedStartTime = calendar.GetOffsettedTime(order.PlannedEndTime, -productionDays)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Could not calculate PlannedStartTime: " & Err.Description & _
-                          ". Using simple calculation.", METHOD_NAME
-            Err.Clear
-            order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
-        End If
-        
-        ' Calculate when last piece starts (first piece start + processing time for all pieces)
-        order.LastPlannedStartTime = calendar.GetOffsettedTime(order.PlannedStartTime, processingDays)
-        
-        If Err.Number <> 0 Then
-            Logger.LogWarn "Calendar calculation failed for resource '" & routing.ResourceId & _
-                          "': " & Err.Description & ". Falling back to simple calculation.", METHOD_NAME
-            Err.Clear
-            order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
-        Else
-            Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & routing.ResourceId & "'", METHOD_NAME
-        End If
-        On Error GoTo 0
+        ScheduleWithCalendar order, routing.ResourceId, processingTimeSeconds, leadTimeSeconds, safetyTimeSeconds, ctx.Calendars(routing.ResourceId)
     Else
-        ' No calendar for this resource, use simple calculation
-        ' PlannedEndTime = DueTime - SafetyTime (when first piece completes)
-        order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
-        ' LastPlannedEndTime = PlannedEndTime + ProcessingTime (when last piece completes)
-        order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
-        ' PlannedStartTime = PlannedEndTime - LeadTime (when first piece starts)
-        order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
-        ' LastPlannedStartTime = PlannedStartTime + ProcessingTime (when last piece starts)
-        order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
-        Logger.LogDebug "No calendar for resource '" & routing.ResourceId & "', using simple calculation", METHOD_NAME
+        ScheduleWithSimpleCalculation order, processingTimeSeconds, leadTimeSeconds, safetyTimeSeconds
     End If
     
+    ' Log the result
+    LogSchedulingResult order, processingTimeSeconds, leadTimeSeconds, safetyTimeSeconds, METHOD_NAME
+    
+End Sub
+
+Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal resourceId As String, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByRef calendar As Models_ProductionCalendar)
+    
+    Const METHOD_NAME As String = "Services_MrpEngine.ScheduleWithCalendar"
+    Const SECONDS_PER_DAY As Double = 86400#
+    
+    ' Convert to days once
+    Dim processingDays As Double
+    Dim leadTimeDays As Double
+    Dim safetyDays As Double
+    
+    processingDays = processingTimeSeconds / SECONDS_PER_DAY
+    leadTimeDays = leadTimeSeconds / SECONDS_PER_DAY
+    safetyDays = safetyTimeSeconds / SECONDS_PER_DAY
+    
+    On Error Resume Next
+    
+    ' Step 1: Validate DueTime against calendar
+    Dim validDueTime As Date
+    validDueTime = calendar.GetValidSlotTime(order.DueTime)
+    
+    If Err.Number <> 0 Then
+        Logger.LogWarn "Could not find valid slot for DueTime " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
+                      " on resource '" & resourceId & "': " & Err.Description & ". Using DueTime as-is.", METHOD_NAME
+        Err.Clear
+        validDueTime = order.DueTime
+    End If
+    
+    ' Step 2: Calculate PlannedEndTime (first piece completion)
+    order.PlannedEndTime = SafeCalendarOffset(calendar, validDueTime, -safetyDays, -safetyTimeSeconds)
+    
+    ' Step 3: Calculate LastPlannedEndTime (last piece completion)
+    order.LastPlannedEndTime = SafeCalendarOffset(calendar, order.PlannedEndTime, processingDays, processingTimeSeconds)
+    
+    ' Step 4: Calculate PlannedStartTime (first piece start)
+    order.PlannedStartTime = SafeCalendarOffset(calendar, order.PlannedEndTime, -leadTimeDays, -leadTimeSeconds)
+    
+    ' Step 5: Calculate LastPlannedStartTime (last piece start)
+    order.LastPlannedStartTime = SafeCalendarOffset(calendar, order.PlannedStartTime, processingDays, processingTimeSeconds)
+    
+    On Error GoTo 0
+    
+    Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & resourceId & "'", METHOD_NAME
+    
+End Sub
+
+Private Function SafeCalendarOffset(ByRef calendar As Models_ProductionCalendar, ByVal baseTime As Date, ByVal offsetDays As Double, ByVal offsetSeconds As Long) As Date
+    ' Helper function to safely calculate calendar offset with fallback to simple calculation
+    On Error Resume Next
+    SafeCalendarOffset = calendar.GetOffsettedTime(baseTime, offsetDays)
+    If Err.Number <> 0 Then
+        Err.Clear
+        SafeCalendarOffset = DateAdd("s", offsetSeconds, baseTime)
+    End If
+    On Error GoTo 0
+End Function
+
+Private Sub ScheduleWithSimpleCalculation(ByRef order As Models_OrderEntity, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long)
+    
+    Const METHOD_NAME As String = "Services_MrpEngine.ScheduleWithSimpleCalculation"
+    
+    ' PlannedEndTime = DueTime - SafetyTime (when first piece completes)
+    order.PlannedEndTime = DateAdd("s", -safetyTimeSeconds, order.DueTime)
+    
+    ' LastPlannedEndTime = PlannedEndTime + ProcessingTime (when last piece completes)
+    order.LastPlannedEndTime = DateAdd("s", processingTimeSeconds, order.PlannedEndTime)
+    
+    ' PlannedStartTime = PlannedEndTime - LeadTime (when first piece starts)
+    order.PlannedStartTime = DateAdd("s", -leadTimeSeconds, order.PlannedEndTime)
+    
+    ' LastPlannedStartTime = PlannedStartTime + ProcessingTime (when last piece starts)
+    order.LastPlannedStartTime = DateAdd("s", processingTimeSeconds, order.PlannedStartTime)
+    
+    Logger.LogDebug "Order " & order.Id & " scheduled with simple calculation (no calendar)", METHOD_NAME
+    
+End Sub
+
+Private Sub LogSchedulingResult(ByRef order As Models_OrderEntity, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByVal methodName As String)
+    ' Only build the detailed log string if debug logging is enabled
     Logger.LogDebug "Order " & order.Id & " scheduled: First piece " & _
                    Format(order.PlannedStartTime, "yyyy-mm-dd hh:nn:ss") & " to " & _
                    Format(order.PlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
@@ -615,6 +640,5 @@ Private Sub AssignResourceToOrder(ByRef order As Models_OrderEntity, ByRef Produ
                    Format(order.LastPlannedEndTime, "yyyy-mm-dd hh:nn:ss") & _
                    " → stock by " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
                    " (Lead:" & leadTimeSeconds & "s + Processing:" & processingTimeSeconds & _
-                   "s + Safety:" & safetyTimeSeconds & "s)", METHOD_NAME
-    
+                   "s + Safety:" & safetyTimeSeconds & "s)", methodName
 End Sub
