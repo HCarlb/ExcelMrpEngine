@@ -10,65 +10,65 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Private fields
-Private m_ProductId As String
-Private m_Quantity As Double
-Private m_DueTime As Date
-Private m_ElementType As ElementType
-Private m_Reference As String
-Private m_OriginalElementType As String
+Private pProductId As String
+Private pQuantity As Double
+Private pDueTime As Date
+Private pElementType As ElementType
+Private pReference As String
+Private pOriginalElementType As String
 
 ' ProductId Property
 Public Property Get ProductId() As String
-    ProductId = m_ProductId
+    ProductId = pProductId
 End Property
 
 Public Property Let ProductId(ByVal value As String)
-    m_ProductId = value
+    pProductId = value
 End Property
 
 ' Quantity Property
 Public Property Get Quantity() As Double
-    Quantity = m_Quantity
+    Quantity = pQuantity
 End Property
 
 Public Property Let Quantity(ByVal value As Double)
-    m_Quantity = value
+    pQuantity = value
 End Property
 
 ' DueTime Property
 Public Property Get DueTime() As Date
-    DueTime = m_DueTime
+    DueTime = pDueTime
 End Property
 
 Public Property Let DueTime(ByVal value As Date)
-    m_DueTime = value
+    pDueTime = value
 End Property
 
 ' ElementType Property
 Public Property Get ElementType() As ElementType
-    ElementType = m_ElementType
+    ElementType = pElementType
 End Property
 
 Public Property Let ElementType(ByVal value As ElementType)
-    m_ElementType = value
+    pElementType = value
 End Property
 
 ' OriginalElementType Property
 Public Property Get OriginalElementType() As String
-    OriginalElementType = m_OriginalElementType
+    OriginalElementType = pOriginalElementType
 End Property
 
 Public Property Let OriginalElementType(ByVal value As String)
-    m_OriginalElementType = value
+    pOriginalElementType = value
 End Property
 
 ' ElementType Property
 Public Property Get Reference() As String
-    Reference = m_Reference
+    Reference = pReference
 End Property
 
 Public Property Let Reference(ByVal value As String)
-    m_Reference = value
+    pReference = value
 End Property
 
 Public Sub Initialize(ProductId As String, Quantity As Double, DueTime As Date, ElementType As ElementType, Optional Reference As String = "")

@@ -10,133 +10,133 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Private fields
-Private m_Id As String
-Private m_ProductId As String
-Private m_WorkcenterId As String
-Private m_GrossQuantity As Double
-Private m_NetQuantity As Double
-Private m_DueTime As Date
-Private m_PlannedStartTime As Date
-Private m_PlannedEndTime As Date
-Private m_ElementType As ElementType
-Private m_OrderStatus As OrderStatus
+Private pId As String
+Private pProductId As String
+Private pWorkcenterId As String
+Private pGrossQuantity As Double
+Private pNetQuantity As Double
+Private pDueTime As Date
+Private pPlannedStartTime As Date
+Private pPlannedEndTime As Date
+Private pElementType As ElementType
+Private pOrderStatus As OrderStatus
 
 'Conveneance properties
-Private m_Product As Models_ProductEntity
-Private m_BomItems As Collection
+Private pProduct As Models_ProductEntity
+Private pBomItems As Collection
 
 Private Sub Class_Initialize()
-    m_Id = NewGUID
-    Set m_BomItems = New Collection
+    pId = NewGUID
+    Set pBomItems = New Collection
 End Sub
 
 ' Id Property
 Public Property Get Id() As String
-    Id = m_Id
+    Id = pId
 End Property
 
 Public Property Let Id(ByVal value As String)
-    m_Id = value
+    pId = value
 End Property
 
 ' ProductId Property
 Public Property Get BomItems() As Collection
-    Set BomItems = m_BomItems
+    Set BomItems = pBomItems
 End Property
 
 Public Property Set BomItems(ByVal value As Collection)
-    Set m_BomItems = value
+    Set pBomItems = value
 End Property
 
 Public Property Get Product() As Models_ProductEntity
-    Set Product = m_Product
+    Set Product = pProduct
 End Property
 
 Public Property Set Product(ByVal value As Models_ProductEntity)
-    Set m_Product = value
+    Set pProduct = value
 End Property
 
 Public Property Get ProductId() As String
-    ProductId = m_ProductId
+    ProductId = pProductId
 End Property
 
 Public Property Let ProductId(ByVal value As String)
-    m_ProductId = value
+    pProductId = value
 End Property
 
 ' WorkcenterId Property
 Public Property Get WorkcenterId() As String
-    WorkcenterId = m_WorkcenterId
+    WorkcenterId = pWorkcenterId
 End Property
 
 Public Property Let WorkcenterId(ByVal value As String)
-    m_WorkcenterId = value
+    pWorkcenterId = value
 End Property
 
 ' GrossQuantity Property
 Public Property Get GrossQuantity() As Double
-    GrossQuantity = m_GrossQuantity
+    GrossQuantity = pGrossQuantity
 End Property
 
 Public Property Let GrossQuantity(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
-    m_GrossQuantity = value
+    pGrossQuantity = value
 End Property
 
 ' NetQuantity Property
 Public Property Get NetQuantity() As Double
-    NetQuantity = m_NetQuantity
+    NetQuantity = pNetQuantity
 End Property
 
 Public Property Let NetQuantity(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
-    m_NetQuantity = value
+    pNetQuantity = value
 End Property
 ' DueTime Property
 Public Property Get DueTime() As Date
-    DueTime = m_DueTime
+    DueTime = pDueTime
 End Property
 
 Public Property Let DueTime(ByVal value As Date)
-    m_DueTime = value
+    pDueTime = value
 End Property
 
 ' PlannedStartTime Property
 Public Property Get PlannedStartTime() As Date
-    PlannedStartTime = m_PlannedStartTime
+    PlannedStartTime = pPlannedStartTime
 End Property
 
 Public Property Let PlannedStartTime(ByVal value As Date)
-    m_PlannedStartTime = value
+    pPlannedStartTime = value
 End Property
 
 ' PlannedEndTime Property
 Public Property Get PlannedEndTime() As Date
-    PlannedEndTime = m_PlannedEndTime
+    PlannedEndTime = pPlannedEndTime
 End Property
 
 Public Property Let PlannedEndTime(ByVal value As Date)
-    m_PlannedEndTime = value
+    pPlannedEndTime = value
 End Property
 
 ' ElementType Property
 Public Property Get ElementType() As ElementType
-    ElementType = m_ElementType
+    ElementType = pElementType
 End Property
 
 Public Property Let ElementType(ByVal value As ElementType)
-    m_ElementType = value
+    pElementType = value
 End Property
 
 ' OrderStatus Property
 Public Property Get OrderStatus() As OrderStatus
-    OrderStatus = m_OrderStatus
+    OrderStatus = pOrderStatus
 End Property
 
 Public Property Let OrderStatus(ByVal value As OrderStatus)
-    m_OrderStatus = value
+    pOrderStatus = value
 End Property
 
 ' Initialize method

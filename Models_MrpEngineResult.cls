@@ -10,44 +10,44 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Private fields
-Private m_Context As Models_MrpEngineContext
-Private m_LowLevelCodes As Object
-Private m_MrpRunTime As Double
+Private pContext As Models_MrpEngineContext
+Private pLowLevelCodes As Object
+Private pMrpRunTime As Double
 
 
 Private Sub Class_Initialize()
 
-    Set m_LowLevelCodes = CreateObject("Scripting.Dictionary")
-    Set m_Context = New Models_MrpEngineContext
-    m_MrpRunTime = 0
+    Set pLowLevelCodes = CreateObject("Scripting.Dictionary")
+    Set pContext = New Models_MrpEngineContext
+    pMrpRunTime = 0
     
 End Sub
 
 ' Context Property
 Public Property Get Context() As Models_MrpEngineContext
-    Set Context = m_Context
+    Set Context = pContext
 End Property
 
 Public Property Set Context(ByVal value As Models_MrpEngineContext)
-    Set m_Context = value
+    Set pContext = value
 End Property
 
 ' LowLevelCodes Property
 Public Property Get LowLevelCodes() As Object
-    Set LowLevelCodes = m_LowLevelCodes
+    Set LowLevelCodes = pLowLevelCodes
 End Property
 
 Public Property Set LowLevelCodes(ByVal value As Object)
-    Set m_LowLevelCodes = value
+    Set pLowLevelCodes = value
 End Property
 
 ' MrpRunTime Property
 Public Property Get MrpRunTime() As Double
-    MrpRunTime = m_MrpRunTime
+    MrpRunTime = pMrpRunTime
 End Property
 
 Public Property Let MrpRunTime(ByVal value As Double)
-    m_MrpRunTime = value
+    pMrpRunTime = value
 End Property
 
 Public Sub Initialize(Context As Models_MrpEngineContext, LowLevelCodes As Object, Optional MrpRunTime As Double = 0)

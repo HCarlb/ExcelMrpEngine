@@ -10,86 +10,86 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Private fields
-Private m_Id As String
-Private m_Description As String
-Private m_LotSizingMethod As String
-Private m_LotSize As Double
-Private m_ProductType As ProductType
-Private m_SafetyTimeOffsetSeconds As Long
-Private m_SafetyStockQuantity As Double
-Private m_LeadtimeSeconds As Long
-Private m_ScrapRate As Double
+Private pId As String
+Private pDescription As String
+Private pLotSizingMethod As String
+Private pLotSize As Double
+Private pProductType As ProductType
+Private pSafetyTimeOffsetSeconds As Long
+Private pSafetyStockQuantity As Double
+Private pLeadtimeSeconds As Long
+Private pScrapRate As Double
 
 ' ProductId Property
 Public Property Get Id() As String
-    Id = m_Id
+    Id = pId
 End Property
 
 Public Property Let Id(ByVal value As String)
-    m_Id = value
+    pId = value
 End Property
 
 ' Description Property
 Public Property Get Description() As String
-    Description = m_Description
+    Description = pDescription
 End Property
 
 Public Property Let Description(ByVal value As String)
-    m_Description = value
+    pDescription = value
 End Property
 
 ' LotSizingMethod Property
 Public Property Get LotSizingMethod() As String
-    LotSizingMethod = m_LotSizingMethod
+    LotSizingMethod = pLotSizingMethod
 End Property
 
 Public Property Let LotSizingMethod(ByVal value As String)
-    m_LotSizingMethod = value
+    pLotSizingMethod = value
 End Property
 
 ' LotSize Property
 Public Property Get LotSize() As Double
-    LotSize = m_LotSize
+    LotSize = pLotSize
 End Property
 
 Public Property Let LotSize(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "LotSize cannot be a negative value"
-    m_LotSize = value
+    pLotSize = value
 End Property
 
 ' ProductType Property
 Public Property Get ProductType() As ProductType
-    ProductType = m_ProductType
+    ProductType = pProductType
 End Property
 
 Public Property Let ProductType(ByVal value As ProductType)
-    m_ProductType = value
+    pProductType = value
 End Property
 
 ' SafetyTimeOffsetSeconds Property
 Public Property Get SafetyTimeOffsetSeconds() As Double
-    SafetyTimeOffsetSeconds = m_SafetyTimeOffsetSeconds
+    SafetyTimeOffsetSeconds = pSafetyTimeOffsetSeconds
 End Property
 
 Public Property Let SafetyTimeOffsetSeconds(ByVal value As Double)
-    m_SafetyTimeOffsetSeconds = value ' Do not protect against negatives, so it wi
+    pSafetyTimeOffsetSeconds = value ' Do not protect against negatives, so it wi
 End Property
 
 ' SafetyTimeOffsetSeconds Property
 Public Property Get LeadtimeSeconds() As Double
-    LeadtimeSeconds = m_LeadtimeSeconds
+    LeadtimeSeconds = pLeadtimeSeconds
 End Property
 
 Public Property Let LeadtimeSeconds(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "LeadtimeSeconds cannot be a negative value"
-    m_LeadtimeSeconds = value
+    pLeadtimeSeconds = value
 End Property
 
 ' ScrapRate Property
 Public Property Get ScrapRate() As Double
-    ScrapRate = m_ScrapRate
+    ScrapRate = pScrapRate
 End Property
 
 Public Property Let ScrapRate(value As Double)
@@ -100,19 +100,19 @@ Public Property Let ScrapRate(value As Double)
     If (value > 0.99) Then _
         err.Raise ERR_VALUE_OUTSIDE_BOUNDS, "Models_ProductEntity", "ScrapRate cannot be higher than 99%"
         
-    m_ScrapRate = value
+    pScrapRate = value
     
 End Property
 
 ' SafetyStockQuantity Property
 Public Property Get SafetyStockQuantity() As Double
-    SafetyStockQuantity = m_SafetyStockQuantity
+    SafetyStockQuantity = pSafetyStockQuantity
 End Property
 
 Public Property Let SafetyStockQuantity(ByVal value As Double)
     If (value < 0) Then _
         err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "SafetyStockQuantity cannot be a negative value"
-    m_SafetyStockQuantity = value
+    pSafetyStockQuantity = value
 End Property
 
 
@@ -140,7 +140,7 @@ End Sub
 
 Public Function GetOrderFactory() As IOrderFactory
 
-    Select Case m_LotSizingMethod
+    Select Case pLotSizingMethod
         'Case LotSizingMethod_L4L:   Set GetOrderFactory = New Factories_OrderFactoryL4L
         Case LotSizingMethod_FOQ:   Set GetOrderFactory = New Factories_OrderFactoryFOQ
         Case LotSizingMethod_L4LR:  Set GetOrderFactory = New Factories_OrderFactoryRND

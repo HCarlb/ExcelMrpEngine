@@ -10,55 +10,55 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Private fields
-Private m_ComponentId As String
-Private m_Quantity As Double
-Private m_StartTime As Date
-Private m_EndTime As Date
-Private m_ComponentType As BomType
+Private pComponentId As String
+Private pQuantity As Double
+Private pStartTime As Date
+Private pEndTime As Date
+Private pComponentType As BomType
 
 ' ComponentId Property
 Public Property Get componentId() As String
-    componentId = m_ComponentId
+    componentId = pComponentId
 End Property
 
 Public Property Let componentId(ByVal value As String)
-    m_ComponentId = value
+    pComponentId = value
 End Property
 
 ' ComponentType Property
 Public Property Get ComponentType() As BomType
-    ComponentType = m_ComponentType
+    ComponentType = pComponentType
 End Property
 
 Public Property Let ComponentType(ByVal value As BomType)
-    m_ComponentType = value
+    pComponentType = value
 End Property
 
 ' Quantity Property
 Public Property Get Quantity() As Double
-    Quantity = m_Quantity
+    Quantity = pQuantity
 End Property
 
 Public Property Let Quantity(ByVal value As Double)
-    m_Quantity = value
+    pQuantity = value
 End Property
 
 ' StartTime Property
 Public Property Get StartTime() As Date
-    StartTime = m_StartTime
+    StartTime = pStartTime
 End Property
 
 Public Property Let StartTime(ByVal value As Date)
-    m_StartTime = value
+    pStartTime = value
 End Property
 
 ' EndTime Property
 Public Property Get EndTime() As Date
-    EndTime = m_EndTime
+    EndTime = pEndTime
 End Property
 
 Public Property Let EndTime(ByVal value As Date)
-    m_EndTime = value
+    pEndTime = value
 End Property
 
 ' Initialize method

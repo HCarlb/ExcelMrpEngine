@@ -9,43 +9,43 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 
-Private m_Product As Models_ProductEntity
-Private m_ElementType As ElementType
-Private m_EventTime As Date
-Private m_Quantity As Double
-Private m_ProjectedStock As Double
+Private pProduct As Models_ProductEntity
+Private pElementType As ElementType
+Private pEventTime As Date
+Private pQuantity As Double
+Private pProjectedStock As Double
 
 Public Property Get Product() As Models_ProductEntity
-    Set Product = m_Product
+    Set Product = pProduct
 End Property
 
 Public Property Get ElementType() As ElementType
-    ElementType = m_ElementType
+    ElementType = pElementType
 End Property
 
 Public Property Get EventTime() As Date
-    EventTime = m_EventTime
+    EventTime = pEventTime
 End Property
 
 Public Property Get Quantity() As Double
-    Quantity = m_Quantity
+    Quantity = pQuantity
 End Property
 
 Public Property Let ProjectedStock(value As Double)
-    m_ProjectedStock = value
+    pProjectedStock = value
 End Property
 
 Public Property Get ProjectedStock() As Double
-    ProjectedStock = m_ProjectedStock
+    ProjectedStock = pProjectedStock
 End Property
 
 Public Sub Initialize(Product As Models_ProductEntity, ElementType As ElementType, EventTime As Date, Quantity As Double, ProjectedStock As Double)
 
-    Set m_Product = Product
-    m_ElementType = ElementType
-    m_EventTime = EventTime
-    m_Quantity = Quantity
-    m_ProjectedStock = ProjectedStock
+    Set pProduct = Product
+    pElementType = ElementType
+    pEventTime = EventTime
+    pQuantity = Quantity
+    pProjectedStock = ProjectedStock
 
 End Sub
 
