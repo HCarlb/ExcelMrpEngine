@@ -12,7 +12,6 @@ Option Explicit
 ' Private fields
 Private pId As String
 Private pProductId As String
-Private pWorkcenterId As String
 Private pResourceId As String
 Private pGrossQuantity As Double
 Private pNetQuantity As Double
@@ -63,15 +62,6 @@ End Property
 
 Public Property Let ProductId(ByVal value As String)
     pProductId = value
-End Property
-
-' WorkcenterId Property
-Public Property Get WorkcenterId() As String
-    WorkcenterId = pWorkcenterId
-End Property
-
-Public Property Let WorkcenterId(ByVal value As String)
-    pWorkcenterId = value
 End Property
 
 ' ResourceId Property
@@ -157,7 +147,6 @@ Public Sub Initialize( _
     DueTime As Date, _
     ElementType As ElementType, _
     OrderStatus As OrderStatus, _
-    Optional WorkcenterId = "", _
     Optional ResourceId = "")
  
     Me.ProductId = ProductId
@@ -168,7 +157,6 @@ Public Sub Initialize( _
     Me.PlannedEndTime = DueTime
     Me.ElementType = ElementType
     Me.OrderStatus = OrderStatus
-    Me.WorkcenterId = WorkcenterId
     Me.ResourceId = ResourceId
 
 End Sub
@@ -187,7 +175,6 @@ Public Function Clone() As Models_OrderEntity
     d.PlannedEndTime = Me.PlannedEndTime
     d.ElementType = Me.ElementType
     d.OrderStatus = Me.OrderStatus
-    d.WorkcenterId = Me.WorkcenterId
     d.ResourceId = Me.ResourceId
     Set d.Product = Me.Product
     Set d.BomItems = Me.BomItems

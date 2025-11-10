@@ -255,7 +255,7 @@ Private Function LoadOrdersFromTable(ws As Worksheet, tableName As String) As Ob
         If (IsValidOrderStatus(tOrderStatus)) Then
             order.OrderStatus = tOrderStatus
             order.Id = GetStringValue(row, tbl, COL_ORDER_ID)
-            order.WorkcenterId = GetStringValue(row, tbl, COL_WORKCENTER_ID)
+            order.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
             order.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
             order.GrossQuantity = GetDoubleValue(row, tbl, COL_GROSS_QUANTITY, 0)
             order.NetQuantity = GetDoubleValue(row, tbl, COL_NET_QUANTITY, 0)
