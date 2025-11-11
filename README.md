@@ -62,6 +62,35 @@ Results are written to output sheets:
 3. Run the macro: `ExecuteMRP` (or press assigned shortcut)
 4. Review results in output sheets
 
+### Initial Setup of Empty Workbook
+
+To create a new MRP workbook from scratch with all required tables and sample data:
+
+1. **Create a new Excel workbook** or open an existing one
+2. **Enable macros** and import the VBA modules from this repository
+3. **Run the setup macro**: `BuildWorkbook` (located in `InitialSetup.bas`)
+4. **Confirm the action** when prompted (this will create/overwrite sheets)
+
+The `BuildWorkbook` macro will automatically create:
+- All required input worksheets (Products, Bill of Materials, Resources, etc.)
+- Properly named Excel tables with correct column headers
+- Sample pedagogical data demonstrating:
+  - A 3-level product structure (Final Assembly → Sub-Assembly → Raw Material)
+  - Different lot-sizing methods (FOQ, L4L, L4LR)
+  - Make vs Buy products
+  - Multi-day production calendars
+  - Customer demands and initial inventory
+
+**Sample Data Overview:**
+- **PROD-A** (Final Assembly - MAKE, FOQ lot size 100)
+- **PROD-B** (Sub-Assembly - MAKE, L4L)
+- **PROD-C** (Raw Material - BUY, L4LR)
+- Two resources (R1: Assembly Station, R2: Machining Center)
+- 5 working days of production calendar (Nov 10-14, 2025)
+- Two customer orders for PROD-A (50 and 30 units)
+
+After running `BuildWorkbook`, you can immediately run `ExecuteMRP` to see the MRP engine in action with the sample data, or clear the sample data and replace it with your own.
+
 ### Configuration
 
 Adjust settings in `Policies.bas`:

@@ -32,9 +32,19 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
             GoTo NextOrder
         End If
         
-        plannedTime = order.StartTimeFirstPiece
-        
         For Each bomItem In order.BomItems
+            ' Determine planned time based on component's DemandTimingStrategy
+            Select Case bomItem.DemandTimingStrategy
+                Case DemandTimingStrategy_FirstPiece
+                    plannedTime = order.StartTimeFirstPiece
+                Case DemandTimingStrategy_LastPiece
+                    plannedTime = order.StartTimeLastPiece
+                Case Else
+                    ' Default to LastPiece if strategy is None or invalid
+                    plannedTime = order.StartTimeLastPiece
+                    Logger.LogWarn "Unknown DemandTimingStrategy for component " & bomItem.componentId & ", defaulting to LastPiece", PROCEDURE_NAME
+            End Select
+            
             ' Validate time window
             If Not (plannedTime >= bomItem.StartTime And plannedTime < bomItem.EndTime) Then
                 GoTo NextBomItem

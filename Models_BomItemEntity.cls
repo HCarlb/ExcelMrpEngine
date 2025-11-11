@@ -15,6 +15,7 @@ Private pQuantity As Double
 Private pStartTime As Date
 Private pEndTime As Date
 Private pComponentType As BomType
+Private pDemandTimingStrategy As DemandTimingStrategy
 
 ' ComponentId Property
 Public Property Get componentId() As String
@@ -61,14 +62,24 @@ Public Property Let EndTime(ByVal value As Date)
     pEndTime = value
 End Property
 
+' DemandTimingStrategy Property
+Public Property Get DemandTimingStrategy() As DemandTimingStrategy
+    DemandTimingStrategy = pDemandTimingStrategy
+End Property
+
+Public Property Let DemandTimingStrategy(ByVal value As DemandTimingStrategy)
+    pDemandTimingStrategy = value
+End Property
+
 ' Initialize method
-Public Sub Initialize(componentId As String, Quantity As Double, Optional StartTime As Date = #1/1/2000#, Optional EndTime As Date = #12/31/9999#, Optional ComponentType As BomType = BomType_ManufacturingBillOfMaterials)
+Public Sub Initialize(componentId As String, Quantity As Double, Optional StartTime As Date = #1/1/2000#, Optional EndTime As Date = #12/31/9999#, Optional ComponentType As BomType = BomType_ManufacturingBillOfMaterials, Optional DemandTimingStrategy As DemandTimingStrategy = DemandTimingStrategy_LastPiece)
 
     Me.componentId = componentId
     Me.Quantity = Quantity
     Me.StartTime = StartTime
     Me.EndTime = EndTime
     Me.ComponentType = ComponentType
+    Me.DemandTimingStrategy = DemandTimingStrategy
 
 End Sub
 

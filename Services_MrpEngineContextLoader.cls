@@ -355,6 +355,8 @@ Private Function LoadBillOfMaterialsFromTable(ws As Worksheet, tableName As Stri
     Dim m_end As Date
     Dim sBomType As String
     Dim tBomType As BomType
+    Dim sDemandTimingStrategy As String
+    Dim tDemandTimingStrategy As DemandTimingStrategy
      
     Dim headerDict As Object
     Set headerDict = CreateObject("Scripting.Dictionary")
@@ -376,11 +378,17 @@ Private Function LoadBillOfMaterialsFromTable(ws As Worksheet, tableName As Stri
        ' m_comptype = GetStringValue(row, tbl, COL_COMPONENT_TYPE)
         sBomType = GetStringValue(row, tbl, COL_COMPONENT_TYPE)
         
-        ' Parse the product type
-        
+        ' Parse the BomType
         If (Not TryParseBomType(sBomType, tBomType)) Then
             Logger.LogError "Could not parse bom type '" & sBomType & "' for product " & m_pid, "Services_MrpContextLoader.LoadBillOfMaterialsFromTable"
             err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadBillOfMaterialsFromTable", "Could not parse bom type '" & sBomType & "' for product " & m_pid
+        End If
+        
+        ' Parse the DemandTimingStrategy (optional - default to LastPiece if not provided)
+        sDemandTimingStrategy = GetStringValue(row, tbl, COL_DEMAND_TIMING_STRATEGY, ENUM_TXT_DEMANDTIMINGSTRATEGY_LASTPIECE)
+        If (Not TryParseDemandTimingStrategy(sDemandTimingStrategy, tDemandTimingStrategy)) Then
+            Logger.LogWarn "Could not parse demand timing strategy '" & sDemandTimingStrategy & "' for product " & m_pid & ", defaulting to LastPiece", "Services_MrpContextLoader.LoadBillOfMaterialsFromTable"
+            tDemandTimingStrategy = DemandTimingStrategy_LastPiece
         End If
         
         ' Check if ProductId already exists in dictionary
@@ -389,7 +397,7 @@ Private Function LoadBillOfMaterialsFromTable(ws As Worksheet, tableName As Stri
         End If
         
         Set item = New Models_BomItemEntity
-        item.Initialize m_compid, m_qty, m_start, m_end, tBomType
+        item.Initialize m_compid, m_qty, m_start, m_end, tBomType, tDemandTimingStrategy
         headerDict(m_pid).AddItem item
 
     Next row

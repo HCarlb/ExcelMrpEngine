@@ -9,7 +9,7 @@ Public Const DEFAULT_MAXDATE As Date = #1/1/2999#
 ' Logging
 Public Logger As ILogger
 Public Const LOGGER_TIME_FORMAT = "HH:MM:ss"
-Public Const LOGGER_LOGLEVEL = LogLevel.InfoLevel
+Public Const LOGGER_LOGLEVEL = LogLevel.ErrorLevel
 
 ' MRP Policies
 Public Const MRP_LOWLEVELCODE_MAX_ITERATIONS = 1000
@@ -64,16 +64,18 @@ Public Const COL_DUE_TIME As String = "DueTime"
 Public Const COL_ORIGINAL_DEMAND_TYPE As String = "OriginalElementType"
 Public Const COL_ORDER_STATUS As String = "OrderStatus"
 Public Const COL_ORDER_ID As String = "OrderId"
-Public Const COL_PLANNED_START_TIME As String = "PlannedStartTime"
-Public Const COL_PLANNED_END_TIME As String = "PlannedEndTime"
-Public Const COL_LAST_PLANNED_START_TIME As String = "LastPlannedStartTime"
-Public Const COL_LAST_PLANNED_END_TIME As String = "LastPlannedEndTime"
+Public Const COL_PLANNED_START_TIME As String = "StartTimeFirstPiece"
+Public Const COL_LAST_PLANNED_START_TIME As String = "StartTimeLastPiece"
+Public Const COL_PLANNED_END_TIME As String = "EndTimeLastPiece"
+Public Const COL_LAST_PLANNED_END_TIME As String = "EndTimeFirstPiece"
 Public Const COL_ELEMENT_TYPE As String = "ElementType"
 Public Const COL_COMPONENT_ID As String = "ComponentId"
 Public Const COL_COMPONENT_TYPE As String = "ComponentType"
+Public Const COL_DEMAND_TIMING_STRATEGY As String = "DemandTimingStrategy"
 Public Const COL_START_TIME As String = "StartTime"
 Public Const COL_END_TIME As String = "EndTime"
 Public Const COL_CAPACITY_USAGE_RATIO As String = "CapacityUsageRatio"
+Public Const COL_CUSTOMER_ID As String = "CustomerId"
 
 ' Enums
 Public Const ENUM_TXT_ELEMENTTYPE_NONE As String = "None"
@@ -107,6 +109,10 @@ Public Const ENUM_TXT_LOTSIZINGMETHOD_NONE As String = "None"
 Public Const ENUM_TXT_LOTSIZINGMETHOD_L4L As String = "L4L"
 Public Const ENUM_TXT_LOTSIZINGMETHOD_L4LR As String = "L4LR"
 Public Const ENUM_TXT_LOTSIZINGMETHOD_FOQ As String = "FOQ"
+
+Public Const ENUM_TXT_DEMANDTIMINGSTRATEGY_NONE As String = "None"
+Public Const ENUM_TXT_DEMANDTIMINGSTRATEGY_FIRSTPIECE As String = "FirstPiece"
+Public Const ENUM_TXT_DEMANDTIMINGSTRATEGY_LASTPIECE As String = "LastPiece"
 
 ' Errors
 Public Const ERR_INVALID_INPUT As Long = vbObjectError + 1000

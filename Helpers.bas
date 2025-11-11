@@ -191,7 +191,7 @@ Private Sub QuickSortArrayByMrpEventTime(ByRef arr() As Object, ByVal left As Lo
     
     ' Null check for pivot element
     If arr(mid) Is Nothing Then
-        LogWarn "QuickSortArrayByMrpEventTime: Null element at index " & mid
+        Logger.LogWarn "QuickSortArrayByMrpEventTime: Null element at index " & mid
         Exit Sub
     End If
     
@@ -234,7 +234,7 @@ Private Sub QuickSortArrayByMrpEventTime(ByRef arr() As Object, ByVal left As Lo
     Exit Sub
     
 ErrorHandler:
-    LogError "QuickSortArrayByMrpEventTime failed: " & err.Description
+    Logger.LogError "QuickSortArrayByMrpEventTime failed: " & err.Description
     err.Raise err.Number, "QuickSortArrayByMrpEventTime", err.Description
 End Sub
 
