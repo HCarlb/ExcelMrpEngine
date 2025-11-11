@@ -1,16 +1,16 @@
 Attribute VB_Name = "InitialSetup"
 Option Explicit
 
-Public Sub BuildWorkbook(Optional dummyToHideInMacroDialog As Boolean)
+Private Sub BuildWorkbook() ' Keep this method private to avoid it showing up in the Macro dialog.
 
-    ' WARNING! This method should only be used to initialize new workbooks (blan ones), where 
+    ' WARNING! This method should only be used to initialize new workbooks (preferably blank ones), where
     ' the vba files have just been imported. (Using xlwings or similar)
     ' Running this action will destroy content in existing sheets when recreating them.
- 
+
     Dim wb As Workbook
     Set wb = ActiveWorkbook
     Dim response As Long
-    
+
     response = MsgBox("WARNING!!!!!!! Are you sure?" & vbLf & _
                       "This action will destroy content in existing sheets when recreating them." & vbLf & vbLf & _
                       "Do you really want to proceed with this dangerous task?" _
@@ -18,7 +18,7 @@ Public Sub BuildWorkbook(Optional dummyToHideInMacroDialog As Boolean)
     If (Not response = vbYes) Then
         Exit Sub
     End If
-     
+
     ' Create all input sheets with tables
     Call CreateOrdersSheet(wb)
     Call CreateIndepDemandsSheet(wb)
@@ -28,9 +28,9 @@ Public Sub BuildWorkbook(Optional dummyToHideInMacroDialog As Boolean)
     Call CreateResourcesSheet(wb)
     Call CreateBillOfMaterialsSheet(wb)
     Call CreateProductsSheet(wb)
-    
+
     MsgBox "Workbook structure created successfully!", vbInformation
-    
+
 End Sub
 
 Private Sub CreateProductsSheet(wb As Workbook)
