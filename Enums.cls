@@ -61,3 +61,11 @@ Public Enum LotSizingMethod
     
 End Enum
 
+Public Enum DemandTimingStrategy
+    
+    DemandTimingStrategy_None = 800
+    DemandTimingStrategy_FirstPiece = 810
+    DemandTimingStrategy_LastPiece = 820
+    
+End Enum
+

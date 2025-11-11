@@ -297,3 +297,48 @@ Public Function TryParseLotSizingMethod(ByVal txt As String, ByRef outLotSizingM
     
 End Function
 
+Public Function DemandTimingStrategyToString(dType As DemandTimingStrategy) As String
+
+    Select Case dType
+        
+        Case DemandTimingStrategy_FirstPiece
+            DemandTimingStrategyToString = ENUM_TXT_DEMANDTIMINGSTRATEGY_FIRSTPIECE
+            
+        Case DemandTimingStrategy_LastPiece
+            DemandTimingStrategyToString = ENUM_TXT_DEMANDTIMINGSTRATEGY_LASTPIECE
+            
+        Case Else
+            DemandTimingStrategyToString = ENUM_TXT_DEMANDTIMINGSTRATEGY_NONE
+            
+    End Select
+    
+End Function
+
+Public Function TryParseDemandTimingStrategy(ByVal txt As String, ByRef outDemandTimingStrategy As DemandTimingStrategy) As Boolean
+
+    txt = Trim(txt)
+    If LenB(txt) = 0 Then
+        TryParseDemandTimingStrategy = False
+        Exit Function
+    End If
+
+    TryParseDemandTimingStrategy = True
+    
+    Select Case UCase(txt)
+        
+        Case UCase(ENUM_TXT_DEMANDTIMINGSTRATEGY_NONE)
+            outDemandTimingStrategy = DemandTimingStrategy_None
+        
+        Case UCase(ENUM_TXT_DEMANDTIMINGSTRATEGY_FIRSTPIECE)
+            outDemandTimingStrategy = DemandTimingStrategy_FirstPiece
+        
+        Case UCase(ENUM_TXT_DEMANDTIMINGSTRATEGY_LASTPIECE)
+            outDemandTimingStrategy = DemandTimingStrategy_LastPiece
+            
+        Case Else
+            TryParseDemandTimingStrategy = False
+    
+    End Select
+    
+End Function
+
