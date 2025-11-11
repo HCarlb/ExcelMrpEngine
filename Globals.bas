@@ -75,6 +75,7 @@ Public Const COL_DEMAND_TIMING_STRATEGY As String = "DemandTimingStrategy"
 Public Const COL_START_TIME As String = "StartTime"
 Public Const COL_END_TIME As String = "EndTime"
 Public Const COL_CAPACITY_USAGE_RATIO As String = "CapacityUsageRatio"
+Public Const COL_CUSTOMER_ID As String = "CustomerId"
 
 ' Enums
 Public Const ENUM_TXT_ELEMENTTYPE_NONE As String = "None"
