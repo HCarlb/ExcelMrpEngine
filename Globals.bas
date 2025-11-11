@@ -9,7 +9,7 @@ Public Const DEFAULT_MAXDATE As Date = #1/1/2999#
 ' Logging
 Public Logger As ILogger
 Public Const LOGGER_TIME_FORMAT = "HH:MM:ss"
-Public Const LOGGER_LOGLEVEL = LogLevel.InfoLevel
+Public Const LOGGER_LOGLEVEL = LogLevel.ErrorLevel
 
 ' MRP Policies
 Public Const MRP_LOWLEVELCODE_MAX_ITERATIONS = 1000
