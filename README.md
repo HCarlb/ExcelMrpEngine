@@ -93,14 +93,14 @@ After running `BuildWorkbook`, you can immediately run `ExecuteMRP` to see the M
 
 ### Configuration
 
-Adjust settings in `Policies.bas`:
+Adjust settings in `Globals.bas`:
 - `LOGGER_LOGLEVEL` - Set logging verbosity (DebugLevel, InfoLevel, WarnLevel, ErrorLevel)
 
 ## Architecture
 
 ### Key Components
 
-- **`Main.bas`** - Entry point (`ExecuteMRP` macro)
+- **`MRP.bas`** - Entry point (`ExecuteMRP` macro)
 - **`Services_MrpEngine.cls`** - Core MRP algorithm
   - Product-by-product processing in low-level code order
   - Demand netting with available stock and existing orders
