@@ -29,6 +29,7 @@ The context loader (`Services_MrpEngineContextLoader`) expects the following wor
 - Worksheet: `ProductionCalendars` — Table: `TableCalendars` (optional calendaring)
 
 Important columns referenced by the loader include (non-exhaustive):
+
 - `ProductId`, `Lotsize`, `LotSizingMethod`, `ProductType`, `ScrapRate`, `ProcurementLeadtimeSeconds`, `SafetyStockQty`
 - BOM columns: `ComponentId`, `Quantity`, `BomType`
 - Routing: `ResourceId`, `ProcessingTimeSeconds`, `LeadtimeSeconds`
@@ -41,12 +42,10 @@ If you need to change a column name, update the corresponding `tbl.ListColumns("
 Settings and runtime policies are stored in `Globals.bas`.
 
 - `LOGGER_LOGLEVEL` — Controls logging verbosity. Values available via `LogLevel` enum. Set to `LogLevel.DebugLevel` for verbose logs, or `LogLevel.ErrorLevel` for production runs.
+
   - Why change it: Verbose logs help diagnose issues or inspect intermediate events produced by the engine. For routine runs, use `ErrorLevel` to reduce noise.
-
 - `MRP_LOWLEVELCODE_MAX_ITERATIONS` — Safety cap for low-level code calculation. Increase only if you have very large BOMs and know what you're doing.
-
 - `MRP_ORDER_ROUNDING_DECIMALS` — Decimal places used when rounding order quantities. Defaults to 6; set lower if you want more coarse rounding.
-
 - Sheet and table name constants (e.g., `SHT_PRODUCTS`, `TBL_PRODUCTS`) — Change only if you also update the loader/writer or the table names in the workbook.
 
 ## Running and verifying results
@@ -87,6 +86,7 @@ Settings and runtime policies are stored in `Globals.bas`.
 Below are the important fields within each input table, what they mean, recommended values, and the effect they have on planning. Use these as a checklist when populating the input tables.
 
 Products (Worksheet: `Products`, Table: `TableProducts`)
+
 - `ProductId` (string) — Unique key for the product. Required.
 - `Description` (string) — Optional human-readable name.
 - `ProductType` (string / enum) — Typical values: `Make` or `Buy`. "Make" means the engine will create production orders and use routing/resource capacity. "Buy" means the engine will create purchase orders and only respect procurement lead time.
@@ -102,28 +102,33 @@ Products (Worksheet: `Products`, Table: `TableProducts`)
 - `DemandTimingStrategy` (string/enum) — How to time the demand relative to processing: `FirstPiece` or `LastPiece`. Affects whether the due time applies to the first or last piece when scheduling.
 
 Routing (Worksheet: `Routing`, Table: `TableRouting`)
+
 - `ProductId` (string) — Product this routing belongs to.
 - `ResourceId` (string) — The resource/machine/station that performs the operation. Must match `TableResources.ResourceId`.
 - `ProcessingTimeSeconds` (integer) — Time to process one piece (or a defined quantity depending on your routing convention). Important: multiply by quantity to compute total processing time unless your routing rows represent a batch.
 - `LeadtimeSeconds` (integer) — Lead time associated with the routing step (e.g., transfer time, curing, or external lag). This is used during backward scheduling.
 
 Bill of Materials (Worksheet: `Bill of Materials`, Table: `TableBom`)
+
 - `ParentId` / `ProductId` (string) — The parent (assembly) part.
 - `ComponentId` (string) — The component/raw material id.
 - `Quantity` (number) — Quantity of the component required per unit of parent. If the BOM includes scrap, ensure `Quantity` reflects gross usage or use `GrossQuantity`/`NetQuantity` columns if present.
 - `BomType` (string / enum) — `MBOM`/`MBOP`/`None` etc. This repo treats MBOM entries as structure to explode into dependent demand. Do not change unless you understand the low-level code rules.
 
 Resources (Worksheet: `Resources`, Table: `TableResources`)
+
 - `ResourceId` (string) — Unique id used in routing rows.
 - `ResourceType` (string) — Helpful for categorization (e.g., `Machine`, `Operator`, `WorkCenter`). Not currently enforced but useful for capacity reporting.
 - `Capacity` / `AvailableSecondsPerDay` (number) — If present, defines available capacity. If you use production calendars, availability is driven by `TableCalendars` instead. Keep consistency between resources and calendars.
 
 Balance on Hand (Worksheet: `Balance on Hand`, Table: `TableBOH`)
+
 - `ProductId` — The product id for which this row defines on-hand stock.
 - `Quantity` — Available quantity at the snapshot date.
 - `SnapshotDate` (optional) — Date/time the quantity applies to. If omitted, the engine treats the quantity as available at time zero in the planning horizon.
 
 Independent Demands (Worksheet: `Indep. Demands`, Table: `TableIndepDemands`)
+
 - `CustomerId` (string) — Optional identifier for the demand source.
 - `ProductId` — Product demanded.
 - `Quantity` — Demand quantity.
@@ -131,6 +136,7 @@ Independent Demands (Worksheet: `Indep. Demands`, Table: `TableIndepDemands`)
 - `OriginalElementType` / `ElementType` — Metadata used to classify the demand; usually left as default by users.
 
 Orders (Worksheet: `Orders`, Table: `TableOrders`)
+
 - `OrderId` — Existing order identifier (useful when the engine nets against existing orders).
 - `ProductId` — Product of the order.
 - `Quantity` — Remaining quantity of the order.
@@ -139,27 +145,19 @@ Orders (Worksheet: `Orders`, Table: `TableOrders`)
 - `StartTimeFirstPiece`, `EndTimeFirstPiece`, `StartTimeLastPiece`, `EndTimeLastPiece` — If you have partially completed orders, include times to reflect actual processing windows.
 
 Production Calendars (Worksheet: `ProductionCalendars`, Table: `TableCalendars`)
+
 - `ResourceId` — Which resource the calendar row applies to.
 - `StartTime`, `EndTime` (date/time) — Working window for that resource on the given date.
 - Tip: Provide calendar entries for every resource for each working day in the planning horizon. If no calendar is provided, the engine falls back to simple arithmetic and treats time as continuous.
 
 Formatting and types
+
 - Date/time fields: use Excel date/time values (recommended) or strings Excel can parse. Avoid ambiguous regional formats — ISO-like `yyyy-mm-dd HH:MM:ss` works well.
 - Seconds-based fields: `ProcessingTimeSeconds`, `LeadtimeSeconds`, `ProcurementLeadtimeSeconds`, `SafetyTimeOffsetSeconds` expect integer seconds. Example: 8 hours = 28800 seconds.
 - Numeric precision: `MRP_ORDER_ROUNDING_DECIMALS` controls rounding of calculated order quantities. For practical ordering, set it to 0 or 2 depending on units and packaging.
 
 Examples
+
 - Make product with FOQ: set `ProductType`=Make, `LotSizingMethod`=FOQ, `Lotsize`=100, `ProcurementLeadtimeSeconds`=0, routing row with `ProcessingTimeSeconds` of e.g. 600 (10 minutes) per piece.
 - Buy product: set `ProductType`=Buy, set `ProcurementLeadtimeSeconds` to supplier lead time (e.g., 7 days = 604800 seconds), leave routing empty.
 - Assembly with scrap: Parent requires 1 piece of component per unit, but component has 5% scrap: set `Quantity`=1 in BOM and `ScrapRate`=0.05 on the component or parent as appropriate.
-
-## Support
-
-If you need help, include:
-- A copy of your workbook (with sensitive data removed)
-- The exact error messages from the Immediate window
-- The value of `LOGGER_LOGLEVEL` you used when running the engine
-
----
-
-Created by the project maintainers. If you want a shorter quick-start card or a printable checklist, tell me which format you prefer.
