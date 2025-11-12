@@ -12,7 +12,7 @@ This user guide explains how to use the Excel MRP Engine workbook, configure it,
 
 ## Where to run
 
-- Primary macro: `ExecuteMRP` (located in `MRP.bas`).
+- Primary macro: `ExecuteMRP` (located in `MRP.bas`). Hit F8 from Excel to display the Macros Dialog.
 - Helper macros for setup and testing are in `InitialSetup.bas` and the test modules (`Tests_DemandFactory.cls`, `Tests_OrderFactory.cls`, `Tests.bas`).
 
 ## Data layout (required input tables)
