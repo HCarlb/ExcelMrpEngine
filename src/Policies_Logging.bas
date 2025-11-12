@@ -1,4 +1,4 @@
-Attribute VB_Name = "PoliciesLogging"
+Attribute VB_Name = "Policies_Logging"
 Option Explicit
 
 ' Logging

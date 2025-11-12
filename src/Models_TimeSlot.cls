@@ -25,7 +25,7 @@ Public Property Get EndTime() As Date
 End Property
 
 Public Property Let EndTime(value As Date)
-    If value <= pStart Then err.Raise ERR_INVALID_INPUT, , "End time must be after start time."
+    If value <= pStart Then Err.Raise ERR_INVALID_INPUT, , "End time must be after start time."
     pEnd = value
 End Property
 

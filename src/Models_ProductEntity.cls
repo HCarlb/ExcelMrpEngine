@@ -54,7 +54,7 @@ End Property
 
 Public Property Let LotSize(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "LotSize cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "LotSize cannot be a negative value"
     pLotSize = value
 End Property
 
@@ -83,7 +83,7 @@ End Property
 
 Public Property Let ProcurementLeadtimeSeconds(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "ProcurementLeadtimeSeconds cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "ProcurementLeadtimeSeconds cannot be a negative value"
     pProcurementLeadtimeSeconds = value
 End Property
 
@@ -95,10 +95,10 @@ End Property
 Public Property Let ScrapRate(value As Double)
 
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "ScrapRate cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "ScrapRate cannot be a negative value"
         
     If (value > 0.99) Then _
-        err.Raise ERR_VALUE_OUTSIDE_BOUNDS, "Models_ProductEntity", "ScrapRate cannot be higher than 99%"
+        Err.Raise ERR_VALUE_OUTSIDE_BOUNDS, "Models_ProductEntity", "ScrapRate cannot be higher than 99%"
         
     pScrapRate = value
     
@@ -111,7 +111,7 @@ End Property
 
 Public Property Let SafetyStockQuantity(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "SafetyStockQuantity cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_ProductEntity", "SafetyStockQuantity cannot be a negative value"
     pSafetyStockQuantity = value
 End Property
 

@@ -207,8 +207,8 @@ Private Sub QuickSortArrayByMrpEventTime(ByRef arr() As Object, ByVal left As Lo
     Exit Sub
     
 ErrorHandler:
-    Logger.LogError "QuickSortArrayByMrpEventTime failed: " & err.Description
-    err.Raise err.Number, "QuickSortArrayByMrpEventTime", err.Description
+    Logger.LogError "QuickSortArrayByMrpEventTime failed: " & Err.Description
+    Err.Raise Err.Number, "QuickSortArrayByMrpEventTime", Err.Description
 End Sub
 
 Public Function CalculateOffsetTime(OffsetSeconds As Long, DateTime As Date) As Date

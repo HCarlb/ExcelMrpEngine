@@ -81,7 +81,7 @@ End Property
 
 Public Property Let GrossQuantity(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
     pGrossQuantity = value
 End Property
 
@@ -92,7 +92,7 @@ End Property
 
 Public Property Let NetQuantity(ByVal value As Double)
     If (value < 0) Then _
-        err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
+        Err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
     pNetQuantity = value
 End Property
 

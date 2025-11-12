@@ -56,7 +56,7 @@ Public Function CalculateRequiredOrderCount(ByVal adjustedDemand As Double, ByVa
 
     ' Determines how many lot-sized orders are needed to meet demand
     If LotSize <= 0 Then
-        err.Raise ERR_VALUE_OUTSIDE_BOUNDS, "Factories_OrderFactory_Common", "Lot size must be greater than zero"
+        Err.Raise ERR_VALUE_OUTSIDE_BOUNDS, "Factories_OrderFactory_Common", "Lot size must be greater than zero"
     End If
     
     CalculateRequiredOrderCount = Application.WorksheetFunction.RoundUp(adjustedDemand / LotSize, 0)

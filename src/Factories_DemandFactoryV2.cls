@@ -123,7 +123,7 @@ Private Function GetElementType(ByVal pType As ProductType, ByVal callerName As 
             GetElementType = ElementType_PurchasingRequisition
         Case Else
             Logger.LogError "Invalid Product Type: " & pType, callerName
-            err.Raise ERR_INVALID_PROCUREMEN_TYPE, callerName, "Invalid Product Type Detected"
+            Err.Raise ERR_INVALID_PROCUREMEN_TYPE, callerName, "Invalid Product Type Detected"
     End Select
 End Function
 
@@ -149,7 +149,7 @@ Public Sub IDemandFactory_GenerateNegativeStockDemand(ByRef Product As Models_Pr
     
     If Product Is Nothing Then
         Logger.LogError "Product parameter is Nothing.", PROCEDURE_NAME
-        err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Product cannot be Nothing."
+        Err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Product cannot be Nothing."
     End If
     
     If Quantity <= 0 Then
@@ -181,7 +181,7 @@ Public Sub IDemandFactory_GenerateSafetyStockDemand(ByRef Product As Models_Prod
     
     If Product Is Nothing Then
         Logger.LogError "Product parameter is Nothing.", PROCEDURE_NAME
-        err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Product cannot be Nothing."
+        Err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Product cannot be Nothing."
     End If
     
     If Product.SafetyStockQuantity <= 0 Then

@@ -114,7 +114,7 @@ Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As 
         sLotSizingMethod = GetStringValue(row, tbl, COL_LOT_SIZING_METHOD)
         If (Not TryParseLotSizingMethod(sLotSizingMethod, tLotSizingMethod)) Then
             Logger.LogError "Could not parse LotSizingMethod '" & sLotSizingMethod & "' for product " & Product.Id, "Services_MrpContextLoader.LoadProductsFromTable"
-            err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadProductsFromTable", "Could not parse LotSizingMethod '" & sLotSizingMethod & "' for product " & Product.Id
+            Err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadProductsFromTable", "Could not parse LotSizingMethod '" & sLotSizingMethod & "' for product " & Product.Id
         End If
         Product.LotSizingMethod = tLotSizingMethod
         
@@ -122,7 +122,7 @@ Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As 
         sProductType = GetStringValue(row, tbl, COL_PRODUCT_TYPE)
         If (Not TryParseProductType(sProductType, tProductType)) Then
             Logger.LogError "Could not parse product type '" & sProductType & "' for product " & Product.Id, "Services_MrpContextLoader.LoadProductsFromTable"
-            err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadProductsFromTable", "Could not parse product type '" & sProductType & "' for product " & Product.Id
+            Err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadProductsFromTable", "Could not parse product type '" & sProductType & "' for product " & Product.Id
         End If
         Product.ProductType = tProductType
         
@@ -263,7 +263,7 @@ Private Function LoadOrdersFromTable(ws As Worksheet, tableName As String) As Ob
         sOrderStatus = GetStringValue(row, tbl, COL_ORDER_STATUS)
         If (Not TryParseOrderStatus(sOrderStatus, tOrderStatus)) Then
             Logger.LogError "Cannot parse Order Status '" & sOrderStatus & " for order.", "Services_MrpContextLoader.LoadOrdersFromTable"
-            err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadOrdersFromTable", "Cannot parse Order Status '" & sOrderStatus & " for order."
+            Err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadOrdersFromTable", "Cannot parse Order Status '" & sOrderStatus & " for order."
         End If
         
         ' Filter on order statuses that are planning relevant
@@ -283,7 +283,7 @@ Private Function LoadOrdersFromTable(ws As Worksheet, tableName As String) As Ob
             sElementType = GetStringValue(row, tbl, COL_ELEMENT_TYPE)
             If (Not TryParseElementType(sElementType, tElementType)) Then
                 Logger.LogError "Cannot parse ElementType " & sElementType & " for order.", "Services_MrpContextLoader.LoadOrdersFromTable"
-                err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadOrdersFromTable", "Cannot parse ElementType " & sElementType & " for order."
+                Err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadOrdersFromTable", "Cannot parse ElementType " & sElementType & " for order."
             End If
             order.ElementType = tElementType
             ' Check if ProductId already exists in dictionary
@@ -381,7 +381,7 @@ Private Function LoadBillOfMaterialsFromTable(ws As Worksheet, tableName As Stri
         ' Parse the BomType
         If (Not TryParseBomType(sBomType, tBomType)) Then
             Logger.LogError "Could not parse bom type '" & sBomType & "' for product " & m_pid, "Services_MrpContextLoader.LoadBillOfMaterialsFromTable"
-            err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadBillOfMaterialsFromTable", "Could not parse bom type '" & sBomType & "' for product " & m_pid
+            Err.Raise ERR_INVALID_INPUT, "Services_MrpContextLoader.LoadBillOfMaterialsFromTable", "Could not parse bom type '" & sBomType & "' for product " & m_pid
         End If
         
         ' Parse the DemandTimingStrategy (optional - default to LastPiece if not provided)
@@ -487,7 +487,7 @@ Public Function GetDateValue(row As ListRow, tbl As ListObject, colName As Strin
         ' attempt to parse string date
         On Error Resume Next
         GetDateValue = CDate(v)
-        If err.Number <> 0 Then
+        If Err.Number <> 0 Then
             GetDateValue = defaultValue
         End If
         On Error GoTo 0

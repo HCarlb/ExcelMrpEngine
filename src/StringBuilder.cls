@@ -45,7 +45,7 @@ End Sub
 ' Insert text at specific position
 Public Sub InsertAt(ByVal index As Long, ByVal txt As String)
     If index < 0 Or index > m_count Then
-        err.Raise 9, CLASS_NAME & ".InsertAt", "Index out of bounds: " & index
+        Err.Raise 9, CLASS_NAME & ".InsertAt", "Index out of bounds: " & index
     End If
     
     If Len(txt) = 0 Then Exit Sub

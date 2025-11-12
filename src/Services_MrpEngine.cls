@@ -274,7 +274,7 @@ Private Sub LoadProductMasterData( _
         Set outProduct = ctx.Products(ProductId)
     Else
         Logger.LogError "Product: " & ProductId & " do not exist in product masterdata. Please maintain it!", METHOD_NAME
-        err.Raise ERR_DATA_NOT_FOUND, _
+        Err.Raise ERR_DATA_NOT_FOUND, _
             "ProcessSingleProduct", "Product: " & ProductId & " do not exist in product masterdata. Please maintain it!"
     End If
         
@@ -575,10 +575,10 @@ Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal Resour
     Dim validDueTime As Date
     validDueTime = calendar.GetValidSlotTime(order.DueTime)
     
-    If err.Number <> 0 Then
+    If Err.Number <> 0 Then
         Logger.LogWarn "Could not find valid slot for DueTime " & format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
-                      " on resource '" & ResourceId & "': " & err.Description & ". Using DueTime as-is.", METHOD_NAME
-        err.Clear
+                      " on resource '" & ResourceId & "': " & Err.Description & ". Using DueTime as-is.", METHOD_NAME
+        Err.Clear
         validDueTime = order.DueTime
     End If
     
@@ -604,8 +604,8 @@ Private Function SafeCalendarOffset(ByRef calendar As Models_ProductionCalendar,
     ' Helper function to safely calculate calendar offset with fallback to simple calculation
     On Error Resume Next
     SafeCalendarOffset = calendar.GetOffsettedTime(baseTime, offsetDays)
-    If err.Number <> 0 Then
-        err.Clear
+    If Err.Number <> 0 Then
+        Err.Clear
         SafeCalendarOffset = DateAdd("s", OffsetSeconds, baseTime)
     End If
     On Error GoTo 0

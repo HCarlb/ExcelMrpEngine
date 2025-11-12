@@ -96,3 +96,4 @@ Private Sub WriteResults(wb As Workbook, mrpResult As Models_MrpEngineResult)
     writer.ProjectedStockWriter sheetMgr.GetOrCreateSheet(SHT_OUTPUT_PROJSTOCK), mrpResult
     
 End Sub
+

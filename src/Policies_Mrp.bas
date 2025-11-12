@@ -1,4 +1,4 @@
-Attribute VB_Name = "PoliciesMrpPolicies"
+Attribute VB_Name = "Policies_Mrp"
 Option Explicit
 
 ' MRP Policies

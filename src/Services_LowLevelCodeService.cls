@@ -21,7 +21,7 @@ Public Function Calculate(ByVal Bom As Object) As Object
     
     If Bom Is Nothing Then
         Logger.LogError "BOM parameter is Nothing.", PROCEDURE_NAME
-        err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "BOM cannot be Nothing."
+        Err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "BOM cannot be Nothing."
     End If
     
     Logger.LogInfo "Calculating LowLevelCodes for " & Bom.Count & " products.", PROCEDURE_NAME
@@ -67,7 +67,7 @@ Public Function InitializeLowLevelCodes(ByRef Bom As Object) As Object
         
         If Len(Trim$(ProductId)) = 0 Then
             Logger.LogError "Empty or whitespace-only Product ID found.", PROCEDURE_NAME
-            err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Invalid Product ID in BOM."
+            Err.Raise ERR_NULL_OR_EMPTY_RESULT, PROCEDURE_NAME, "Invalid Product ID in BOM."
         End If
         
         ' Add product if not already present
@@ -134,7 +134,7 @@ Public Function CalculateLevelsIteratively(ByRef Bom As Object, ByRef levelDict 
                       ") reached. Possible circular reference in BOM."
             Logger.LogError errorMsg, PROCEDURE_NAME
             LogPotentialCircularReferences Bom, levelDict, PROCEDURE_NAME
-            err.Raise ERR_MAX_LOOP_ITERATIONS, PROCEDURE_NAME, errorMsg
+            Err.Raise ERR_MAX_LOOP_ITERATIONS, PROCEDURE_NAME, errorMsg
         End If
         
         ' Log progress every 10 iterations

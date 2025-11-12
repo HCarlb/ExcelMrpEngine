@@ -67,7 +67,7 @@ Public Sub DemandFactory_GenerateDemand_OneComponentDemand_Test(Optional dummy A
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 

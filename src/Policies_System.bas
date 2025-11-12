@@ -1,4 +1,4 @@
-Attribute VB_Name = "PoliciesSystem"
+Attribute VB_Name = "Policies_System"
 Option Explicit
 
 ' System Policies

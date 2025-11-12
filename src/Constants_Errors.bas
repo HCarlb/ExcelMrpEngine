@@ -1,4 +1,4 @@
-Attribute VB_Name = "PoliciesErrors"
+Attribute VB_Name = "Constants_Errors"
 Option Explicit
 
 ' Errors

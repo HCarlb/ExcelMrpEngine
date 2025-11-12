@@ -57,7 +57,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LSafetyTimeAndLeadTime_Test(O
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 
@@ -106,7 +106,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LScraping_Test(Optional dummy
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 Public Sub OrderFactory_GenerateOrder_MAKELotSizeFOQ_Test(Optional dummy As Integer = 0)
@@ -169,7 +169,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeFOQ_Test(Optional dummy As Inte
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4L_Test(Optional dummy As Integer = 0)
@@ -220,7 +220,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4L_Test(Optional dummy As Inte
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 
@@ -240,7 +240,7 @@ Public Sub OrderFactory_AdjustedDemand_Scrapping_Test(Optional dummy As Integer 
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 
 Public Sub OrderFactory_CalculateRequiredOrderCount_Test(Optional dummy As Integer = 0)
@@ -261,7 +261,7 @@ Public Sub OrderFactory_CalculateRequiredOrderCount_Test(Optional dummy As Integ
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
     
 Public Sub OrderFactory_CalculateRemainingDemand_Test(Optional dummy As Integer = 0)
@@ -285,6 +285,6 @@ Public Sub OrderFactory_CalculateRemainingDemand_Test(Optional dummy As Integer 
     Logger.LogPass TEST_SCRIPT
 Exit Sub
 ErrorHandler:
-    Logger.LogFail err.Description, TEST_SCRIPT
+    Logger.LogFail Err.Description, TEST_SCRIPT
 End Sub
 

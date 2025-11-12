@@ -1,4 +1,4 @@
-Attribute VB_Name = "Tests"
+Attribute VB_Name = "Tests_Main"
 Option Explicit
 
 Public Sub Run_Tests()
@@ -27,14 +27,14 @@ End Sub
 
 ' Common Test Functions
 Public Sub AssertTrue(result As Boolean)
-    If result = False Then err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
+    If result = False Then Err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
 End Sub
 
 Public Sub AssertDouble(expected As Double, eval As Double)
-    If Not expected = eval Then err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
+    If Not expected = eval Then Err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
 End Sub
 
 Public Sub AssertInt(expected As Integer, eval As Integer)
-    If Not expected = eval Then err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
+    If Not expected = eval Then Err.Raise ERR_TEST_ASSERT_ERROR, "ERR_TEST_ASSERT_ERROR", "Test Failed"
 End Sub
 

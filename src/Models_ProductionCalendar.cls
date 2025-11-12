@@ -26,7 +26,7 @@ Public Sub AddTimeSlot(StartTime As Date, EndTime As Date)
     newSlot.EndTime = EndTime
     
     For Each slot In pTimeSlots
-        If slot.Overlaps(newSlot) Then err.Raise vbObjectError + 2, , "Time slot overlaps with an existing one."
+        If slot.Overlaps(newSlot) Then Err.Raise vbObjectError + 2, , "Time slot overlaps with an existing one."
     Next slot
     
     ' Insert sorted by StartTime
@@ -55,12 +55,12 @@ Public Function GetValidSlotTime(pointInTime As Date) As Date
     If Not lastSlotBefore Is Nothing Then
         GetValidSlotTime = lastSlotBefore.EndTime
     Else
-        err.Raise vbObjectError + 3, , "No valid start time found within slots."
+        Err.Raise vbObjectError + 3, , "No valid start time found within slots."
     End If
 End Function
 
 Public Function GetOffsettedTime(fromPointInTime As Date, Duration As Double) As Date
-    If pTimeSlots.Count = 0 Then err.Raise vbObjectError + 4, , "No time slots defined."
+    If pTimeSlots.Count = 0 Then Err.Raise vbObjectError + 4, , "No time slots defined."
     If Duration = 0 Then
         GetOffsettedTime = GetValidSlotTime(fromPointInTime)
     ElseIf Duration > 0 Then
@@ -91,7 +91,7 @@ Private Function GetOffsettedTimeForward(fromPointInTime As Date, Duration As Do
 NextSlot:
     Next slot
     
-    err.Raise vbObjectError + 5, , "No valid end time found within slots."
+    Err.Raise vbObjectError + 5, , "No valid end time found within slots."
 End Function
 
 Private Function GetOffsettedTimeBackward(fromPointInTime As Date, Duration As Double) As Date
@@ -116,5 +116,5 @@ Private Function GetOffsettedTimeBackward(fromPointInTime As Date, Duration As D
 PrevSlot:
     Next i
     
-    err.Raise vbObjectError + 6, , "No valid start time found within slots."
+    Err.Raise vbObjectError + 6, , "No valid start time found within slots."
 End Function
