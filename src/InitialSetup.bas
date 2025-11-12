@@ -372,7 +372,7 @@ Private Sub CreateIndepDemandsSheet(wb As Workbook)
     End If
     
     ' Define headers
-    headers = Array( COL_CUSTOMER_ID, COL_PRODUCT_ID, COL_QUANTITY, COL_DUE_TIME, _
+    headers = Array(COL_CUSTOMER_ID, COL_PRODUCT_ID, COL_QUANTITY, COL_DUE_TIME, _
                    COL_ORIGINAL_DEMAND_TYPE)
     
     ' Create table
@@ -461,3 +461,5 @@ Private Sub CreateTableFromHeaders(ws As Worksheet, tableName As String, headers
     ' Auto-fit columns
     ws.Columns.AutoFit
 End Sub
+
+

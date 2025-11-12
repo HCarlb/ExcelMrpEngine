@@ -17,7 +17,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LSafetyTimeAndLeadTime_Test(O
     Dim productsDict As Object
     Set productsDict = CreateObject("Scripting.Dictionary")
     p1.Initialize "P1", ProductType_Make, "", LotSizingMethod_L4L, 0, 3600, 0  ' 24hrs
-    p1.LeadtimeSeconds = 7200
+    p1.leadTimeSeconds = 7200
     productsDict.Add "P1", p1
     
     ' Prepare Demand
@@ -33,7 +33,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LSafetyTimeAndLeadTime_Test(O
     Set ctx = New Models_MrpEngineContext
     Set ctx.Orders = CreateObject("Scripting.Dictionary")
     Set ctx.Boms = CreateObject("Scripting.Dictionary")
-    Set ctx.Routings = CreateObject("Scripting.Dictionary")
+    Set ctx.routings = CreateObject("Scripting.Dictionary")
     Set ctx.Products = productsDict
     Set ctx.Demands = demandDict
     Set ctx.Inventories = CreateObject("Scripting.Dictionary")
@@ -84,7 +84,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4LScraping_Test(Optional dummy
     Set ctx = New Models_MrpEngineContext
     Set ctx.Orders = CreateObject("Scripting.Dictionary")
     Set ctx.Boms = CreateObject("Scripting.Dictionary")
-    Set ctx.Routings = CreateObject("Scripting.Dictionary")
+    Set ctx.routings = CreateObject("Scripting.Dictionary")
     Set ctx.Products = productsDict
     Set ctx.Demands = demandDict
     Set ctx.Inventories = CreateObject("Scripting.Dictionary")
@@ -132,7 +132,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeFOQ_Test(Optional dummy As Inte
     Set ctx = New Models_MrpEngineContext
     Set ctx.Orders = CreateObject("Scripting.Dictionary")
     Set ctx.Boms = CreateObject("Scripting.Dictionary")
-    Set ctx.Routings = CreateObject("Scripting.Dictionary")
+    Set ctx.routings = CreateObject("Scripting.Dictionary")
     Set ctx.Products = productsDict
     Set ctx.Demands = demandDict
     Set ctx.Inventories = CreateObject("Scripting.Dictionary")
@@ -195,7 +195,7 @@ Public Sub OrderFactory_GenerateOrder_MAKELotSizeL4L_Test(Optional dummy As Inte
     Set ctx = New Models_MrpEngineContext
     Set ctx.Orders = CreateObject("Scripting.Dictionary")
     Set ctx.Boms = CreateObject("Scripting.Dictionary")
-    Set ctx.Routings = CreateObject("Scripting.Dictionary")
+    Set ctx.routings = CreateObject("Scripting.Dictionary")
     Set ctx.Products = productsDict
     Set ctx.Demands = demandDict
     Set ctx.Inventories = CreateObject("Scripting.Dictionary")

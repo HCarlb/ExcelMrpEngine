@@ -20,10 +20,10 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
     
     Dim order As Models_OrderEntity
     Dim bomItem As Models_BomItemEntity
-    Dim demand As Models_DemandEntity
+    Dim Demand As Models_DemandEntity
     Dim component As Models_ProductEntity
     Dim plannedTime As Date
-    Dim elementType As ElementType
+    Dim ElementType As ElementType
     Dim demandsCollection As Collection
     
     For Each order In Orders
@@ -52,8 +52,8 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
             
             ' Process capacity demands (BOP)
             If bomItem.ComponentType = BomType_ManufacturingBillOfProcess Then
-                Set demand = New Models_DemandEntity
-                demand.Initialize bomItem.componentId, _
+                Set Demand = New Models_DemandEntity
+                Demand.Initialize bomItem.componentId, _
                                 Application.WorksheetFunction.Round(order.GrossQuantity * bomItem.Quantity, 6), _
                                 plannedTime, _
                                 ElementType_CapacityUsage, _
@@ -66,10 +66,10 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
                 Else
                     Set demandsCollection = ctx.CapacityDemands(bomItem.componentId)
                 End If
-                demandsCollection.Add demand
+                demandsCollection.Add Demand
                 
                 Logger.LogDebug "Generated capacity demand for resource: " & bomItem.componentId & _
-                               " (Qty: " & demand.Quantity & ")", PROCEDURE_NAME
+                               " (Qty: " & Demand.Quantity & ")", PROCEDURE_NAME
             End If
             
             ' Process material demands (BOM)
@@ -82,15 +82,15 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
                     GoTo NextBomItem
                 End If
                 
-                elementType = GetElementType(component.ProductType, PROCEDURE_NAME)
+                ElementType = GetElementType(component.ProductType, PROCEDURE_NAME)
                 
                 ' Create dependent demand
                 ' NOTE: Do NOT apply scrap rate here - dependent demands reflect original BOM quantities
-                Set demand = New Models_DemandEntity
-                demand.Initialize component.Id, _
+                Set Demand = New Models_DemandEntity
+                Demand.Initialize component.Id, _
                                 order.GrossQuantity * bomItem.Quantity, _
                                 plannedTime, _
-                                elementType, _
+                                ElementType, _
                                 order.Id
                 
                 ' Add to demands collection
@@ -100,10 +100,10 @@ Public Sub IDemandFactory_GenerateDemand(ByRef Orders As Collection, ByRef ctx A
                 Else
                     Set demandsCollection = ctx.Demands(component.Id)
                 End If
-                demandsCollection.Add demand
+                demandsCollection.Add Demand
                 
-                Logger.LogDebug "Generated " & GetElementTypeName(elementType) & " for: " & component.Id & _
-                               " (Qty: " & demand.Quantity & ")", PROCEDURE_NAME
+                Logger.LogDebug "Generated " & GetElementTypeName(ElementType) & " for: " & component.Id & _
+                               " (Qty: " & Demand.Quantity & ")", PROCEDURE_NAME
             End If
             
 NextBomItem:
@@ -135,8 +135,8 @@ Private Function GetComponent(ByVal componentId As String, ByRef ctx As Models_M
     End If
 End Function
 
-Private Function GetElementTypeName(ByVal elementType As ElementType) As String
-    Select Case elementType
+Private Function GetElementTypeName(ByVal ElementType As ElementType) As String
+    Select Case ElementType
         Case ElementType_DependentDemand: GetElementTypeName = "Dependent Demand"
         Case ElementType_PurchasingRequisition: GetElementTypeName = "Purchasing Requisition"
         Case ElementType_CapacityUsage: GetElementTypeName = "Capacity Usage"
@@ -159,9 +159,9 @@ Public Sub IDemandFactory_GenerateNegativeStockDemand(ByRef Product As Models_Pr
     
     Logger.LogWarn "Generating negative stock demand: " & Quantity & " pcs for " & Product.Id, PROCEDURE_NAME
     
-    Dim demand As Models_DemandEntity
-    Set demand = New Models_DemandEntity
-    demand.Initialize Product.Id, _
+    Dim Demand As Models_DemandEntity
+    Set Demand = New Models_DemandEntity
+    Demand.Initialize Product.Id, _
                     Quantity, _
                     ctx.MrpExecutionTime, _
                     ElementType_NegativeStock
@@ -173,7 +173,7 @@ Public Sub IDemandFactory_GenerateNegativeStockDemand(ByRef Product As Models_Pr
     Else
         Set demandsCollection = ctx.Demands(Product.Id)
     End If
-    demandsCollection.Add demand
+    demandsCollection.Add Demand
 End Sub
 
 Public Sub IDemandFactory_GenerateSafetyStockDemand(ByRef Product As Models_ProductEntity, ByRef ctx As Models_MrpEngineContext)
@@ -191,9 +191,9 @@ Public Sub IDemandFactory_GenerateSafetyStockDemand(ByRef Product As Models_Prod
     
     Logger.LogInfo "Generating safety stock demand: " & Product.SafetyStockQuantity & " pcs for " & Product.Id, PROCEDURE_NAME
     
-    Dim demand As Models_DemandEntity
-    Set demand = New Models_DemandEntity
-    demand.Initialize Product.Id, _
+    Dim Demand As Models_DemandEntity
+    Set Demand = New Models_DemandEntity
+    Demand.Initialize Product.Id, _
                     Product.SafetyStockQuantity, _
                     ctx.MrpExecutionTime, _
                     ElementType_SafetyStock
@@ -205,6 +205,6 @@ Public Sub IDemandFactory_GenerateSafetyStockDemand(ByRef Product As Models_Prod
     Else
         Set demandsCollection = ctx.Demands(Product.Id)
     End If
-    demandsCollection.Add demand
+    demandsCollection.Add Demand
 End Sub
 

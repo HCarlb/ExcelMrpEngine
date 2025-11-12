@@ -32,7 +32,7 @@ Public Property Let Description(ByVal value As String)
 End Property
 
 ' Initialize method
-Public Sub Initialize(ByVal resourceId As String, ByVal Description As String)
-    Me.ResourceId = resourceId
+Public Sub Initialize(ByVal ResourceId As String, ByVal Description As String)
+    Me.ResourceId = ResourceId
     Me.Description = Description
 End Sub

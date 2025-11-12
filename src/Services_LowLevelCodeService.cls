@@ -280,7 +280,7 @@ Private Sub LogStatistics(ByRef levelDict As Object, ByVal callerName As String)
     Next key
     
     Logger.LogInfo "Level statistics: Min=" & minLevel & ", Max=" & maxLevel & _
-                  ", Avg=" & Format$(totalLevels / levelDict.Count, "0.0"), callerName
+                  ", Avg=" & format$(totalLevels / levelDict.Count, "0.0"), callerName
 End Sub
 
 ' Log products that might be involved in circular references

@@ -218,3 +218,4 @@ Public Function CalculateOffsetTime(OffsetSeconds As Long, DateTime As Date) As 
         CalculateOffsetTime = DateTime - (OffsetSeconds / SECONDS_PER_DAY)
     End If
 End Function
+

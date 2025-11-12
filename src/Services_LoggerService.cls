@@ -37,7 +37,7 @@ Public Sub ILogger_LogError(message As String, Optional sender As String = "")
 End Sub
 Private Sub Log(message As String, level As LogLevel, Optional sender As String = "")
     If LOGGER_LOGLEVEL < 0 Then Exit Sub
-    Debug.Print Format(Now(), LOGGER_TIME_FORMAT) & sep & _
+    Debug.Print format(Now(), LOGGER_TIME_FORMAT) & sep & _
         LogLevelToString(level) & sep & _
         sender & sep & _
         message

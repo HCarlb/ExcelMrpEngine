@@ -21,7 +21,7 @@ Private pDemands As Object
 Private pOrders As Object
 Private pMrpEvents As Object
 Private pCapacityDemands As Object
-Private pCalendars as Object 
+Private pCalendars As Object
  
 ' Private fields - Mrp Info
 Private pMrpExecutionTime As Date
@@ -87,11 +87,11 @@ Public Property Set Orders(ByVal value As Object)
 End Property
 
 ' Routing Property
-Public Property Get Routings() As Object
-    Set Routings = pRoutings
+Public Property Get routings() As Object
+    Set routings = pRoutings
 End Property
 
-Public Property Set Routings(ByVal value As Object)
+Public Property Set routings(ByVal value As Object)
     Set pRoutings = value
 End Property
 
@@ -140,14 +140,14 @@ Public Property Set Calendars(ByVal value As Object)
     Set pCalendars = value
 End Property
 
-Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object, Demands As Object, Orders As Object, Routings As Object, Optional MrpEvents As Object)
+Public Sub Initialize(Boms As Object, Products As Object, Inventories As Object, Demands As Object, Orders As Object, routings As Object, Optional MrpEvents As Object)
     
     Set Me.Boms = Boms
     Set Me.Products = Products
     Set Me.Inventories = Inventories
     Set Me.Demands = Demands
     Set Me.Orders = Orders
-    Set Me.Routings = Routings
+    Set Me.routings = routings
     Set Me.MrpEvents = MrpEvents
     
 End Sub

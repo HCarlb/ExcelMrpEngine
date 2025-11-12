@@ -66,7 +66,7 @@ Public Sub ProcessSingleProduct( _
     ByRef result As Models_MrpEngineResult)
 
     Dim Product As Models_ProductEntity
-    Dim Routings As Collection
+    Dim routings As Collection
     Dim Bom As Models_BomHeaderEntity
     Dim ctxDemands As Collection 'of Demand
     Dim ctxOrders As Collection 'of Order
@@ -80,7 +80,7 @@ Public Sub ProcessSingleProduct( _
     Logger.LogInfo "Processing ProductId: " & ProductId, METHOD_NAME
     
     ' 1. Collect product initial info
-    LoadProductMasterData ProductId, ctx, Product, Bom, Routings
+    LoadProductMasterData ProductId, ctx, Product, Bom, routings
 
     ' Check if Product is valid for MRP. Else bail.
     If (Product.ProductType = ProductType_None) Then
@@ -279,10 +279,10 @@ Private Sub LoadProductMasterData( _
     End If
         
     If (Not ctx.Boms.Exists(ProductId)) Then ctx.Boms.Add ProductId, New Models_BomHeaderEntity
-    If (Not ctx.Routings.Exists(ProductId)) Then ctx.Routings.Add ProductId, New Collection
+    If (Not ctx.routings.Exists(ProductId)) Then ctx.routings.Add ProductId, New Collection
     
     Set outBomHeader = ctx.Boms(ProductId) ' Get Bill of Materials
-    Set outRoutings = ctx.Routings(ProductId) ' Get Routings
+    Set outRoutings = ctx.routings(ProductId) ' Get Routings
 
 End Sub
 
@@ -475,14 +475,14 @@ Private Function GetRoutingForProduct(ByRef Product As Models_ProductEntity, ByR
     Const METHOD_NAME As String = "Services_MrpEngine.GetRoutingForProduct"
     
     ' Check if routing exists for this product
-    If Not ctx.Routings.Exists(Product.Id) Then
+    If Not ctx.routings.Exists(Product.Id) Then
         Logger.LogDebug Product.Id & " has no routing defined", METHOD_NAME
         Set GetRoutingForProduct = Nothing
         Exit Function
     End If
     
     Dim routings As Collection
-    Set routings = ctx.Routings(Product.Id)
+    Set routings = ctx.routings(Product.Id)
     
     ' Check if there are any routings in the collection
     If routings.Count = 0 Then
@@ -514,9 +514,9 @@ Private Sub ScheduleOrderWithoutRouting(ByRef order As Models_OrderEntity, ByRef
     order.EndTimeLastPiece = order.EndTimeFirstPiece
     
     Logger.LogDebug "Order " & order.Id & " scheduled without routing (BUY item): " & _
-                   Format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → " & _
-                   Format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → stock by " & _
-                   Format(order.DueTime, "yyyy-mm-dd hh:nn:ss"), METHOD_NAME
+                   format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → " & _
+                   format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " → stock by " & _
+                   format(order.DueTime, "yyyy-mm-dd hh:nn:ss"), METHOD_NAME
     
 End Sub
 
@@ -537,8 +537,8 @@ Private Sub ScheduleOrderWithRouting(ByRef order As Models_OrderEntity, ByRef Pr
     Dim safetyTimeSeconds As Long
     
     ' Calculate time components
-    processingTimeSeconds = routing.ProcessingTimeSeconds * order.NetQuantity
-    leadTimeSeconds = routing.LeadtimeSeconds
+    processingTimeSeconds = routing.processingTimeSeconds * order.NetQuantity
+    leadTimeSeconds = routing.leadTimeSeconds
     safetyTimeSeconds = Product.SafetyTimeOffsetSeconds
     
     order.ResourceId = routing.ResourceId
@@ -555,7 +555,7 @@ Private Sub ScheduleOrderWithRouting(ByRef order As Models_OrderEntity, ByRef Pr
     
 End Sub
 
-Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal resourceId As String, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByRef calendar As Models_ProductionCalendar)
+Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal ResourceId As String, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByRef calendar As Models_ProductionCalendar)
     
     Const METHOD_NAME As String = "Services_MrpEngine.ScheduleWithCalendar"
     Const SECONDS_PER_DAY As Double = 86400#
@@ -575,10 +575,10 @@ Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal resour
     Dim validDueTime As Date
     validDueTime = calendar.GetValidSlotTime(order.DueTime)
     
-    If Err.Number <> 0 Then
-        Logger.LogWarn "Could not find valid slot for DueTime " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
-                      " on resource '" & resourceId & "': " & Err.Description & ". Using DueTime as-is.", METHOD_NAME
-        Err.Clear
+    If err.Number <> 0 Then
+        Logger.LogWarn "Could not find valid slot for DueTime " & format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
+                      " on resource '" & ResourceId & "': " & err.Description & ". Using DueTime as-is.", METHOD_NAME
+        err.Clear
         validDueTime = order.DueTime
     End If
     
@@ -596,17 +596,17 @@ Private Sub ScheduleWithCalendar(ByRef order As Models_OrderEntity, ByVal resour
     
     On Error GoTo 0
     
-    Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & resourceId & "'", METHOD_NAME
+    Logger.LogDebug "Order " & order.Id & " scheduled with calendar on resource '" & ResourceId & "'", METHOD_NAME
     
 End Sub
 
-Private Function SafeCalendarOffset(ByRef calendar As Models_ProductionCalendar, ByVal baseTime As Date, ByVal offsetDays As Double, ByVal offsetSeconds As Long) As Date
+Private Function SafeCalendarOffset(ByRef calendar As Models_ProductionCalendar, ByVal baseTime As Date, ByVal offsetDays As Double, ByVal OffsetSeconds As Long) As Date
     ' Helper function to safely calculate calendar offset with fallback to simple calculation
     On Error Resume Next
     SafeCalendarOffset = calendar.GetOffsettedTime(baseTime, offsetDays)
-    If Err.Number <> 0 Then
-        Err.Clear
-        SafeCalendarOffset = DateAdd("s", offsetSeconds, baseTime)
+    If err.Number <> 0 Then
+        err.Clear
+        SafeCalendarOffset = DateAdd("s", OffsetSeconds, baseTime)
     End If
     On Error GoTo 0
 End Function
@@ -634,11 +634,11 @@ End Sub
 Private Sub LogSchedulingResult(ByRef order As Models_OrderEntity, ByVal processingTimeSeconds As Long, ByVal leadTimeSeconds As Long, ByVal safetyTimeSeconds As Long, ByVal methodName As String)
     ' Only build the detailed log string if debug logging is enabled
     Logger.LogDebug "Order " & order.Id & " scheduled: First piece " & _
-                   Format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
-                   Format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & _
-                   ", Last piece " & Format(order.StartTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
-                   Format(order.EndTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & _
-                   " → stock by " & Format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
+                   format(order.StartTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                   format(order.EndTimeFirstPiece, "yyyy-mm-dd hh:nn:ss") & _
+                   ", Last piece " & format(order.StartTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                   format(order.EndTimeLastPiece, "yyyy-mm-dd hh:nn:ss") & _
+                   " → stock by " & format(order.DueTime, "yyyy-mm-dd hh:nn:ss") & _
                    " (Lead:" & leadTimeSeconds & "s + Processing:" & processingTimeSeconds & _
                    "s + Safety:" & safetyTimeSeconds & "s)", methodName
 End Sub

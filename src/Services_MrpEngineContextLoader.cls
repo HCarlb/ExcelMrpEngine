@@ -18,7 +18,7 @@ Public Function Load(wb As Workbook) As Models_MrpEngineContext
     Set ctx.Calendars = LoadCalendarsFromTable(wb.Sheets(SHT_CALENDARS), TBL_CALENDARS)
     Set ctx.Products = LoadProductsFromTable(wb.Sheets(SHT_PRODUCTS), TBL_PRODUCTS)
     Set ctx.Resources = LoadResourcesFromTable(wb.Sheets(SHT_RESOURCES), TBL_RESOURCES)
-    Set ctx.Routings = LoadRoutingsFromTable(wb.Sheets(SHT_ROUTING), TBL_ROUTING)
+    Set ctx.routings = LoadRoutingsFromTable(wb.Sheets(SHT_ROUTING), TBL_ROUTING)
     Set ctx.Boms = LoadBillOfMaterialsFromTable(wb.Sheets(SHT_BOM), TBL_BOM)
     Set ctx.Inventories = LoadInventoryFromTable(wb.Sheets(SHT_BOH), TBL_BOH)
     Set ctx.Demands = LoadDemandsFromTable(wb.Sheets(SHT_INDEP_DEMANDS), TBL_INDEP_DEMANDS)
@@ -67,8 +67,8 @@ Private Function LoadCalendarsFromTable(ws As Worksheet, tableName As String) As
         calendar.AddTimeSlot m_start, m_end
         
         Logger.LogDebug "Added calendar slot for resource '" & resid & "': " & _
-                       Format(m_start, "yyyy-mm-dd hh:nn:ss") & " to " & _
-                       Format(m_end, "yyyy-mm-dd hh:nn:ss"), _
+                       format(m_start, "yyyy-mm-dd hh:nn:ss") & " to " & _
+                       format(m_end, "yyyy-mm-dd hh:nn:ss"), _
                        "Services_MrpContextLoader.LoadCalendarsFromTable"
         
     Next row
@@ -85,7 +85,7 @@ Private Function LoadProductsFromTable(ws As Worksheet, tableName As String) As 
 
     Dim tbl As ListObject
     Dim row As ListRow
-    Dim pid As String
+    Dim pId As String
     Dim Product As Models_ProductEntity
     Dim sProductType As String
     Dim tProductType As ProductType
@@ -183,8 +183,8 @@ Private Function LoadRoutingsFromTable(ws As Worksheet, tableName As String) As 
         ' Map columns to properties
         routing.ProductId = GetStringValue(row, tbl, COL_PRODUCT_ID)
         routing.ResourceId = GetStringValue(row, tbl, COL_RESOURCE_ID)
-        routing.ProcessingTimeSeconds = GetLongValue(row, tbl, COL_PROCESSING_TIME_SECONDS, 0)
-        routing.LeadtimeSeconds = GetLongValue(row, tbl, COL_LEADTIME_SECONDS, 0)
+        routing.processingTimeSeconds = GetLongValue(row, tbl, COL_PROCESSING_TIME_SECONDS, 0)
+        routing.leadTimeSeconds = GetLongValue(row, tbl, COL_LEADTIME_SECONDS, 0)
         
         ' Check if ProductId already exists in dictionary
         If Not dict.Exists(routing.ProductId) Then
@@ -315,7 +315,7 @@ Private Function LoadInventoryFromTable(ws As Worksheet, tableName As String) As
 
     Dim tbl As ListObject
     Dim row As ListRow
-    Dim pid As String
+    Dim pId As String
     Dim qty As Double
     
     Dim dict As Object
@@ -327,9 +327,9 @@ Private Function LoadInventoryFromTable(ws As Worksheet, tableName As String) As
     ' Loop through each row in the table
     For Each row In tbl.ListRows
         ' Map columns to properties
-        pid = GetStringValue(row, tbl, COL_PRODUCT_ID)
+        pId = GetStringValue(row, tbl, COL_PRODUCT_ID)
         qty = GetDoubleValue(row, tbl, COL_QUANTITY, 0)
-        dict(pid) = qty
+        dict(pId) = qty
     Next row
     
     Set LoadInventoryFromTable = dict
@@ -423,7 +423,7 @@ Public Function ColIndex(tbl As ListObject, colName As String) As Long
     End If
     For Each lc In tbl.ListColumns
         If StrComp(Trim$(lc.Name), Trim$(colName), vbTextCompare) = 0 Then
-            ColIndex = lc.Index
+            ColIndex = lc.index
             Exit Function
         End If
     Next lc

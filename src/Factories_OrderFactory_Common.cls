@@ -71,3 +71,4 @@ Private Function GetElementType(Product As Models_ProductEntity) As String
     End Select
         
 End Function
+

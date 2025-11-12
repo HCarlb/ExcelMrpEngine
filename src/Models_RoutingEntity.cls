@@ -33,26 +33,26 @@ Public Property Let ResourceId(ByVal value As String)
     pResourceId = value
 End Property
 
-Public Property Get ProcessingTimeSeconds() As Long
-    ProcessingTimeSeconds = pProcessingTimeSeconds
+Public Property Get processingTimeSeconds() As Long
+    processingTimeSeconds = pProcessingTimeSeconds
 End Property
 
-Public Property Let ProcessingTimeSeconds(ByVal value As Long)
+Public Property Let processingTimeSeconds(ByVal value As Long)
     pProcessingTimeSeconds = value
 End Property
 
-Public Property Get LeadtimeSeconds() As Long
-    LeadtimeSeconds = pLeadtimeSeconds
+Public Property Get leadTimeSeconds() As Long
+    leadTimeSeconds = pLeadtimeSeconds
 End Property
 
-Public Property Let LeadtimeSeconds(ByVal value As Long)
+Public Property Let leadTimeSeconds(ByVal value As Long)
     pLeadtimeSeconds = value
 End Property
 
 ' Initialize method
-Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String, Optional ByVal ProcessingTimeSeconds As Long = 0, Optional ByVal LeadtimeSeconds As Long = 0)
+Public Sub Initialize(ByVal ProductId As String, ByVal ResourceId As String, Optional ByVal processingTimeSeconds As Long = 0, Optional ByVal leadTimeSeconds As Long = 0)
     Me.ProductId = ProductId
     Me.ResourceId = ResourceId
-    Me.ProcessingTimeSeconds = ProcessingTimeSeconds
-    Me.LeadtimeSeconds = LeadtimeSeconds
+    Me.processingTimeSeconds = processingTimeSeconds
+    Me.leadTimeSeconds = leadTimeSeconds
 End Sub
