@@ -9,8 +9,13 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 
-' Helper Methods
+Private m_IdGenerator As IIdGenerator
 
+Private Sub Class_Initialize()
+    Set m_IdGenerator = New Services_GuidGenerator
+End Sub
+
+' Helper Methods
 Public Function CalculateAdjustedDemand(ByVal Demand As Double, ByVal ScrapRate As Double) As Double
 
     ' Adjusts demand to account for scrap rate
@@ -35,7 +40,8 @@ Public Function CreateOrders(ByVal Product As Models_ProductEntity, DueTime As D
         m_NetQuantity = RoundUp(LotSize * CalculateScrapRatio(Product.ScrapRate), MRP_ORDER_ROUNDING_DECIMALS)
      
         Set m_order = New Models_OrderEntity
-        m_order.Initialize Product.Id, LotSize, m_NetQuantity, DueTime, GetElementType(Product), OrderStatus_Planned, "no_wc"
+        m_order.Initialize Product.Id, LotSize, m_NetQuantity, DueTime, GetElementType(Product), OrderStatus_Planned
+        m_order.Id = m_IdGenerator.NewId()
         Set m_order.Product = Product
         ' Note: Timestamps are set later by AssignResourceToOrder in Services_MrpEngine
         outOrders.Add m_order

@@ -12,33 +12,6 @@ Public Function RoundUp(value As Double, Optional decimals As Integer = 6) As Do
     RoundUp = Application.WorksheetFunction.RoundUp(value, decimals)
 End Function
 
-Public Function NewGUID$(Optional lowercase As Boolean = False, Optional parens As Boolean = False)
-    Dim k As Long
-    Dim h As String
-    Dim result As String
-    
-    result = Space$(36)
-    
-    For k = 1 To 36
-        Select Case k
-            Case 9, 14, 19, 24
-                h = "-"
-            Case 15
-                h = "4"
-            Case 20
-                h = Hex$(Int(Rnd() * 4) + 8)
-            Case Else
-                h = Hex$(Int(Rnd() * 16))
-        End Select
-        Mid$(result, k, 1) = h
-    Next k
-    
-    If lowercase Then result = LCase$(result)
-    If parens Then result = "{" & result & "}"
-    
-    NewGUID$ = result
-End Function
-
 Public Function GetKeysSortedByValues(dict As Object) As Object
     Dim arr() As Variant
     Dim i As Long, j As Long

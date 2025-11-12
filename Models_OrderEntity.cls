@@ -23,12 +23,11 @@ Private pEndTimeLastPiece As Date
 Private pElementType As ElementType
 Private pOrderStatus As OrderStatus
 
-'Conveneance properties
+' Conveneance properties
 Private pProduct As Models_ProductEntity
 Private pBomItems As Collection
 
 Private Sub Class_Initialize()
-    pId = NewGUID
     Set pBomItems = New Collection
 End Sub
 
@@ -96,6 +95,7 @@ Public Property Let NetQuantity(ByVal value As Double)
         err.Raise ERR_NEGATIVE_VALUE, "Models_OrderEntity", "Quantity cannot be a negative value"
     pNetQuantity = value
 End Property
+
 ' DueTime Property
 Public Property Get DueTime() As Date
     DueTime = pDueTime
